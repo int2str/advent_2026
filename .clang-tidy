@@ -1,0 +1,60 @@
+---
+Checks: >
+  *,
+  -altera-*,
+  -cert-*,
+  -fuchsia-*,
+  -hicpp-*,
+  -llvmlibc-*,
+  -zircon-*,
+  -boost-*,
+  -cppcoreguidelines-*,
+  -bugprone-easily-swappable-parameters,
+  -google-build-using-namespace,
+  -llvm-header-guard,
+  -misc-include-cleaner,
+  -misc-no-recursion,
+  -misc-use-internal-linkage,
+  -modernize-avoid-c-arrays,
+  -modernize-use-designated-initializers,
+  -readability-identifier-length,
+  -readability-magic-numbers,
+  -readability-redundant-member-init,
+  -readability-trailing-comma
+
+WarningsAsErrors: false
+ExcludeHeaderFilterRegex: "testrunner/"
+FormatStyle: file
+CheckOptions:
+  - key: bugprone-assert-side-effect.AssertMacros
+    value: "FXL_DCHECK"
+  - key: google-readability-braces-around-statements.ShortStatementLines
+    value: "2"
+  - key: google-readability-function-size.StatementThreshold
+    value: "800"
+  - key: google-readability-namespace-comments.ShortNamespaceLines
+    value: "10"
+  - key: google-readability-namespace-comments.SpacesBeforeComments
+    value: "2"
+  - key: misc-non-private-member-variables-in-classes.IgnoreClassesWithAllMemberVariablesBeingPublic
+    value: "1"
+  - key: modernize-loop-convert.MaxCopySize
+    value: "16"
+  - key: modernize-loop-convert.MinConfidence
+    value: reasonable
+  - key: modernize-loop-convert.NamingStyle
+    value: CamelCase
+  - key: modernize-pass-by-value.IncludeStyle
+    value: llvm
+  - key: modernize-replace-auto-ptr.IncludeStyle
+    value: llvm
+  - key: modernize-use-default-member-init.UseAssignment
+    value: "1"
+  - key: modernize-use-emplace.IgnoreImplicitConstructors
+    value: "1"
+  - key: modernize-use-nullptr.NullMacros
+    value: "NULL"
+  - key: readability-braces-around-statements.ShortStatementLines
+    value: "2"
+  - key: modernize-use-trailing-return-type.TransformLambdas
+    value: none

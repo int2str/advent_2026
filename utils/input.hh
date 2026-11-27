@@ -1,0 +1,89 @@
+#ifndef UTILS_INPUT_HH
+#define UTILS_INPUT_HH
+
+// Helpers for puzzle text embedded with #embed. Everything except stream() is
+// constexpr, so parsing (and whole solutions) can run inside static_assert.
+
+#include <charconv>
+#include <concepts>
+#include <cstdint>
+#include <ranges>
+#include <span>
+#include <spanstream>
+#include <string_view>
+#include <vector>
+
+namespace Utils {
+
+// Pasted text usually ends in a newline (or several); drop them.
+[[nodiscard]] constexpr auto trimmed(std::string_view text)
+    -> std::string_view {
+  while (text.ends_with('\n') or text.ends_with('\r')) text.remove_suffix(1);
+  return text;
+}
+
+[[nodiscard]] constexpr auto split(std::string_view text,
+                                   std::string_view delimiter)
+    -> std::vector<std::string_view> {
+  if (text.empty()) return {};
+  return text                            //
+         | std::views::split(delimiter)  //
+         | std::views::transform(
+               [](auto part) { return std::string_view{part}; })  //
+         | std::ranges::to<std::vector>();
+}
+
+[[nodiscard]] constexpr auto lines(std::string_view text)
+    -> std::vector<std::string_view> {
+  return split(trimmed(text), "\n");
+}
+
+// Sections separated by blank lines.
+[[nodiscard]] constexpr auto blocks(std::string_view text)
+    -> std::vector<std::string_view> {
+  return split(trimmed(text), "\n\n");
+}
+
+template <std::integral T = std::int64_t>
+[[nodiscard]] constexpr auto toNumber(std::string_view chars) -> T {
+  auto value = T{};
+  std::from_chars(chars.data(), chars.data() + chars.size(), value);
+  return value;
+}
+
+// Every integer in the text, ignoring whatever surrounds them:
+// "x=-3, y=14" -> {-3, 14}. A '-' directly after a digit is a separator,
+// so "2-4" -> {2, 4}.
+template <std::integral T = std::int64_t>
+[[nodiscard]] constexpr auto numbers(std::string_view text) -> std::vector<T> {
+  constexpr auto is_digit = [](char chr) { return chr >= '0' and chr <= '9'; };
+
+  auto values         = std::vector<T>{};
+  const auto* current = text.data();
+  const auto* end     = text.data() + text.size();
+
+  while (current != end) {
+    const auto is_sign = std::signed_integral<T> and *current == '-' and
+                         current + 1 != end and is_digit(current[1]) and
+                         (current == text.data() or !is_digit(current[-1]));
+    if (is_sign or is_digit(*current)) {
+      auto value = T{};
+      current    = std::from_chars(current, end, value).ptr;
+      values.push_back(value);
+    } else {
+      ++current;
+    }
+  }
+  return values;
+}
+
+// For iterator / operator>> based parsing:
+//   auto in = Utils::stream(INPUT);
+//   for (auto value : std::views::istream<int>(in)) ...
+[[nodiscard]] inline auto stream(std::string_view text) -> std::ispanstream {
+  return std::ispanstream{std::span{text}};
+}
+
+}  // namespace Utils
+
+#endif  // UTILS_INPUT_HH

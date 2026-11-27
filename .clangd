@@ -1,0 +1,4 @@
+# clangd reads build/compile_commands.json, which holds GCC flags.
+CompileFlags:
+  Remove: [-freflection, -fcontracts, -fdiagnostics-color=always]
+  Add: [-Wno-c23-extensions]
