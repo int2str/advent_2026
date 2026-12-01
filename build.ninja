@@ -11,6 +11,8 @@ cxxflags = -std=c++26 -freflection -fcontracts -O3 -g $
     -Wall -Wextra -Wconversion -pedantic -Werror $
     -fdiagnostics-color=always -I. -Itestrunner/include
 
+ldflags  = -fcontracts
+
 rule cxx
   command     = $cxx -MMD -MF $out.d $cxxflags -c $in -o $out
   depfile     = $out.d
@@ -18,7 +20,7 @@ rule cxx
   description = CXX $in
 
 rule link
-  command     = $cxx -o $out $in
+  command     = $cxx $ldflags -o $out $in
   description = LINK $out
 
 rule run

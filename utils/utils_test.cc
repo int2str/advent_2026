@@ -39,9 +39,15 @@ static_assert(Utils::Direction::UP.rotatedClockwise() ==
               Utils::Direction::RIGHT);
 static_assert(Utils::Coordinate{1, 1}.manhattanDistance({-2, 3}) == 5);
 
+static_assert(Utils::Grid<>::from("").empty());
+static_assert(Utils::Grid<int>{2, 3, 7}[1, 2] == 7);
 static_assert(Utils::Grid<>::from("ab\ncd\n").find('c') ==
               Utils::Coordinate{0, 1});
+static_assert(not Utils::Grid<>::from("ab\ncd\n").find('z').has_value());
+static_assert(Utils::Grid<>::from("ab\naa\n").findAll('a') ==
+              std::vector<Utils::Coordinate>{{0, 0}, {0, 1}, {1, 1}});
 static_assert(Utils::Grid<>::from("ab\ncd\n").get({5, 5}, '#') == '#');
+static_assert(Utils::Grid<>::from("ab\ncd\n")[1, 0] == 'b');
 
 // ... and the parts that are not are tested at runtime.
 
@@ -65,10 +71,10 @@ using namespace testrunner;
 
 [[=test]] void grid_convert_and_format() {
   auto grid = Grid<int>::from("12\n34", [](char chr) { return chr - '0'; });
-  const auto value = [&](auto at) { return grid[at]; };
-  expect_eq(sum(grid.coordinates() | std::views::transform(value)), 10);
-  grid[{1, 1}] = 0;
+  expect_eq(sum(grid.cells()), 10);
+  grid[1, 1] = 0;
   expect_eq(std::format("{}", grid), "12\n30\n"sv);
+  expect_eq(testrunner::detail::describe(grid), "12\n30\n"sv);
 }
 
 consteval { register_tests(); }
