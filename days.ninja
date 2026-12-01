@@ -3,7 +3,9 @@
 # Each object also depends on its day directory, so creating a data file
 # there (e.g. pasting a previously missing input.txt) triggers a rebuild.
 
+build $b/01/day_01.o: cxx 01/day_01.cc | 01
 
 build $b/advent2026: link $
     $b/testrunner/main.o $
-    $b/utils/utils_test.o
+    $b/utils/utils_test.o $
+    $b/01/day_01.o

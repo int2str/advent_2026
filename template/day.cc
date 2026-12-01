@@ -7,7 +7,7 @@
 #include <ranges>
 #include <string_view>
 
-#include "testrunner/testrunner.hh"
+#include "testrunner/testrunner.hh"  // IWYU pragma: keep
 #include "utils/input.hh"
 
 namespace Day{{DD}} {
