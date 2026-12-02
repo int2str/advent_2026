@@ -1,0 +1,29 @@
+name: Build and test
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  build-and-test:
+    runs-on: ubuntu-latest
+    # C++26 reflection needs GCC 16, which the runner images do not ship yet.
+    container: gcc:16
+
+    steps:
+      - name: 📦 Install ninja
+        run: |
+          apt-get update
+          apt-get install -y --no-install-recommends ninja-build
+
+      - name: 📥 Check out repository and testrunner submodule
+        uses: actions/checkout@v7
+        with:
+          submodules: true
+
+      - name: 🔨 Build
+        run: ninja
+
+      - name: 🧪 Test
+        run: ./build/advent2026 -t -c
