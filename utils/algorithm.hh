@@ -4,6 +4,7 @@
 #include <algorithm>
 #include <functional>
 #include <ranges>
+#include <tuple>
 #include <utility>
 
 namespace Utils {
@@ -20,6 +21,13 @@ template <std::ranges::input_range RANGE>
   return std::ranges::fold_left(std::forward<RANGE>(range),
                                 std::ranges::range_value_t<RANGE>{1},
                                 std::multiplies{});
+}
+
+template <typename FUNCTION>
+[[nodiscard]] constexpr auto uncurry(FUNCTION function) {
+  return [function_ = std::move(function)](auto&& tuple) {
+    return std::apply(function_, std::forward<decltype(tuple)>(tuple));
+  };
 }
 
 }  // namespace Utils

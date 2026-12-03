@@ -4,10 +4,12 @@
 
 #include <cstdint>
 #include <format>
+#include <functional>
 #include <iterator>
 #include <ranges>
 #include <string_view>
 #include <unordered_set>
+#include <utility>
 #include <vector>
 
 #include "testrunner/testrunner.hh"
@@ -75,6 +77,11 @@ using namespace testrunner;
   grid[1, 1] = 0;
   expect_eq(std::format("{}", grid), "12\n30\n"sv);
   expect_eq(testrunner::detail::describe(grid), "12\n30\n"sv);
+}
+
+[[=test]] void uncurry_tuple_arguments() {
+  const auto pairs = std::vector<std::pair<int, int>>{{1, 2}, {3, 4}};
+  expect_eq(sum(pairs | std::views::transform(uncurry(std::multiplies{}))), 14);
 }
 
 consteval { register_tests(); }
