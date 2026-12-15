@@ -8,6 +8,8 @@
 #include <cstdint>
 #include <format>
 #include <functional>
+#include <iterator>
+#include <string>
 
 namespace Utils {
 
@@ -114,5 +116,14 @@ struct std::formatter<Utils::CoordinateBase<T>> {
     return std::format_to(context.out(), "({},{})", coordinate.x, coordinate.y);
   }
 };
+
+namespace Utils {
+
+template <typename T>
+void testrunner_print(std::string& out, const CoordinateBase<T>& coordinate) {
+  std::format_to(std::back_inserter(out), "{}", coordinate);
+}
+
+}  // namespace Utils
 
 #endif  // UTILS_COORDINATE_HH

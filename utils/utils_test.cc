@@ -2,12 +2,15 @@
 // Self-tests for utils/
 //
 
+#include <cstddef>
 #include <cstdint>
 #include <format>
 #include <functional>
 #include <iterator>
+#include <optional>
 #include <ranges>
 #include <string_view>
+#include <unordered_map>
 #include <unordered_set>
 #include <utility>
 #include <vector>
@@ -15,6 +18,7 @@
 #include "testrunner/testrunner.hh"
 #include "utils/algorithm.hh"
 #include "utils/coordinate.hh"
+#include "utils/dijkstra.hh"
 #include "utils/grid.hh"
 #include "utils/input.hh"
 
@@ -69,6 +73,7 @@ using namespace testrunner;
   const auto seen = std::unordered_set<Coordinate>{{1, 2}, {1, 2}};
   expect_eq(seen.size(), 1UZ);
   expect_eq(std::format("{}", Coordinate{-1, 2}), "(-1,2)"sv);
+  expect_eq(testrunner::detail::describe(Coordinate{-1, 2}), "(-1,2)"sv);
 }
 
 [[=test]] void grid_convert_and_format() {
@@ -82,6 +87,115 @@ using namespace testrunner;
 [[=test]] void uncurry_tuple_arguments() {
   const auto pairs = std::vector<std::pair<int, int>>{{1, 2}, {3, 4}};
   expect_eq(sum(pairs | std::views::transform(uncurry(std::multiplies{}))), 14);
+}
+
+[[=test]] void dijkstra_weighted_graph() {
+  using Edge = WeightedEdge<char, int>;
+  const auto graph = std::unordered_map<char, std::vector<Edge>>{
+      {'A', {{'B', 10}, {'C', 2}, {'D', 5}}},
+      {'B', {{'E', 1}}},
+      {'C', {{'B', 3}, {'D', 3}}},
+      {'D', {{'E', 1}, {'A', 1}}},
+      {'E', {}},
+  };
+  const auto adjacent = [&](char node) -> const auto& { return graph.at(node); };
+
+  const auto result = dijkstra('A', adjacent);
+  expect_eq(result.distanceTo('A'), std::optional{0});
+  expect_eq(result.distanceTo('B'), std::optional{5});
+  expect_eq(result.distanceTo('C'), std::optional{2});
+  expect_eq(result.distanceTo('D'), std::optional{5});
+  expect_eq(result.distanceTo('E'), std::optional{6});
+  expect_eq(result.distanceTo('Z'), std::optional<int>{std::nullopt});
+
+  // Suboptimal A->B (10) must be replaced by A->C->B (5);
+  // tied shortest paths to D (A->D, A->C->D) and E (B->E, D->E) must both stay.
+  const auto& [distances, previous] = result;
+  assert_false(previous.contains('A'));
+  expect_eq(previous.at('B'), std::unordered_set<char>{'C'});
+  expect_eq(previous.at('D'), (std::unordered_set<char>{'A', 'C'}));
+  expect_eq(previous.at('E'), (std::unordered_set<char>{'B', 'D'}));
+  expect_eq(distances.at('E'), 6);
+
+  expect_eq(result.pathTo('A'), (std::vector<char>{'A'}));
+  expect_eq(result.pathTo('B'), (std::vector<char>{'A', 'C', 'B'}));
+  expect_eq(result.pathTo('Z'), std::vector<char>{});
+}
+
+[[=test]] void dijkstra_target_and_goal() {
+  using Edge = WeightedEdge<int, int>;
+  const auto graph = std::unordered_map<int, std::vector<Edge>>{
+      {0, {{1, 4}, {2, 1}}},
+      {1, {{3, 1}}},
+      {2, {{1, 2}, {3, 5}}},
+      {3, {}},
+  };
+  const auto adjacent = [&](int node) -> const auto& { return graph.at(node); };
+
+  expect_eq(dijkstra(0, 0, adjacent), std::optional{0});
+  expect_eq(dijkstra(0, 3, adjacent), std::optional{4});
+  expect_eq(dijkstra(0, 99, adjacent), std::optional<int>{std::nullopt});
+
+  expect_eq(dijkstra(0, [](int node) { return node >= 2; }, adjacent),
+            std::optional{1});
+  expect_eq(dijkstra(0, [](int node) { return node < 0; }, adjacent),
+            std::optional<int>{std::nullopt});
+}
+
+[[=test]] void dijkstra_unweighted_and_grid() {
+  const auto connections =
+      std::unordered_map<std::int64_t, std::unordered_set<std::int64_t>>{
+          {1, {2, 3}},
+          {2, {1, 4}},
+          {3, {1, 4}},
+          {4, {2, 3, 5}},
+          {5, {4}},
+      };
+  const auto neighbors = [&](std::int64_t node) -> const auto& {
+    return connections.at(node);
+  };
+  expect_eq(dijkstra(std::int64_t{1}, 5, neighbors),
+            std::optional<std::int64_t>{3});
+
+  const auto grid = Grid<>::from("S.#..\n"
+                                 "..#..\n"
+                                 ".###.\n"
+                                 "....E\n");
+  const auto walkable = [&](Coordinate at) {
+    return at.neighbors4() |
+           std::views::filter(
+               [&](Coordinate next) { return grid.get(next, '#') != '#'; });
+  };
+  expect_eq(dijkstra(*grid.find('S'), *grid.find('E'), walkable),
+            std::optional<std::int64_t>{7});
+}
+
+[[=test]] void dijkstra_zero_weight_and_unsigned() {
+  using Edge = WeightedEdge<int, std::size_t>;
+  const auto graph = std::unordered_map<int, std::vector<Edge>>{
+      {0, {{0, 0UZ}, {1, 0UZ}}},
+      {1, {{0, 0UZ}, {2, 0UZ}}},
+      {2, {{1, 0UZ}, {3, 2UZ}}},
+      {3, {}},
+  };
+  const auto adjacent = [&](int node) -> const auto& { return graph.at(node); };
+
+  const auto result = dijkstra(0, adjacent);
+  expect_eq(result.distanceTo(3), std::optional{2UZ});
+  assert_false(result.previous.contains(0));
+  expect_eq(result.previous.at(1), std::unordered_set<int>{0});
+  expect_eq(result.previous.at(2), std::unordered_set<int>{1});
+  expect_eq(result.pathTo(3), (std::vector<int>{0, 1, 2, 3}));
+
+  const auto diamond = std::unordered_map<int, std::vector<Edge>>{
+      {0, {{1, 0UZ}, {2, 0UZ}}},
+      {1, {{3, 0UZ}}},
+      {2, {{3, 0UZ}}},
+      {3, {}},
+  };
+  const auto diamond_result =
+      dijkstra(0, [&](int node) -> const auto& { return diamond.at(node); });
+  expect_eq(diamond_result.previous.at(3), (std::unordered_set<int>{1, 2}));
 }
 
 consteval { register_tests(); }

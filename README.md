@@ -87,6 +87,7 @@ Need a second example? Add `sample2.txt` and a second `#embed` block.
 | `utils/algorithm.hh`   | `sum`, `product`                                             |
 | `utils/coordinate.hh`  | `Coordinate`, `Direction::{UP,RIGHT,DOWN,LEFT,ALL}`, hash, formatter |
 | `utils/grid.hh`        | `Grid<T>::from(text[, convert])`, checked `get`, `find`, formatter |
+| `utils/dijkstra.hh`    | `dijkstra(start[, target\|goal], adjacent)`, `WeightedEdge`, `DijkstraResult` |
 
 `utils/utils_test.cc` holds their tests; most of them are `static_assert`s.
 
