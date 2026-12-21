@@ -343,7 +343,7 @@ constexpr char INPUT[] = {
 
 [[=test]] void input() {
   expect_eq(part1(INPUT), 30594170880);
-  //expect_eq(part2(INPUT), 594958000);
+  expect_eq(part2(INPUT), 594958000);
 }
 #endif
 
