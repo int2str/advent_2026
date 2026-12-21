@@ -74,16 +74,13 @@ struct Button {
     case OpCode::Multiply:
       return value * static_cast<uint64_t>(button.a);
     case OpCode::Divide:
-      // We're going to make a big assumption here, which is that no Button
-      // will be created that would cause a divide by 0...
-      // Assumptions have NEVER hurt anyone!
       return value / static_cast<uint64_t>(button.a);
     case OpCode::Replace:
       return replace_digits(value, button.a, button.b);
     case OpCode::Octal:
       return octal(value);
     case OpCode::Backspace:
-      return value /= 10;
+      return value / 10;
   }
 
   std::unreachable();
@@ -128,6 +125,10 @@ struct Button {
     if (inner.length() == 2       //
         and inner.front() == '/'  //
         and is_digit(inner.back())) {
+      if (inner.back() == '0') {
+        throw std::invalid_argument(
+            std::format("Division by zero ({})", token));
+      }
       buttons.push_back(Button{.opcode = OpCode::Divide,
                                .a = static_cast<uint8_t>(inner.back() - '0')});
       continue;
