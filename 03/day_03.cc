@@ -90,6 +90,10 @@ constexpr char SAMPLE4[] = {
   "#######\n"
   "#######\n"};
 
+static_assert(part1(SAMPLE) == 5 and part2(SAMPLE) == 6 and
+              part2(SAMPLE2) == 6 and part2(SAMPLE3) == 5 and
+              part2(SAMPLE4) == 196);
+
 [[=test]] void sample() {
   expect_eq(part1(SAMPLE), 5);
   expect_eq(part2(SAMPLE), 6);

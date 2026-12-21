@@ -312,6 +312,9 @@ constexpr char SAMPLE2[] = {
   "..||..-.-.\n"
   "..........\n" };
 
+static_assert(part1(SAMPLE) == 290521 and part1(SAMPLE2) == 1853455 and
+              part2(SAMPLE) == 662985 and part2(SAMPLE2) == 2663193);
+
 [[=test]] void sample() {
   expect_eq(part1(SAMPLE), 290521);
   expect_eq(part1(SAMPLE2), 1853455);

@@ -84,6 +84,8 @@ constexpr char SAMPLE2[] = {
   "?????\n"
   "?r??v?r\n"};
 
+static_assert(part1(SAMPLE) == 16 and part2(SAMPLE2) == 16);
+
 [[=test]] void sample() {
   expect_eq(part1(SAMPLE), 16);
   expect_eq(part2(SAMPLE2), 16);

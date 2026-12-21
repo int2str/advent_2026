@@ -113,6 +113,8 @@ constexpr char SAMPLE[] = {
 static_assert(parse_parameters(SAMPLE) ==
               Parameters{.seed = "abcde", .start = 60, .length = 8});
 
+static_assert(part1(SAMPLE) == "dceacbed" and part2(SAMPLE) == "edebcaac");
+
 [[=test]] void sample() {
   expect_eq(part1(SAMPLE), "dceacbed");
   expect_eq(part2(SAMPLE), "edebcaac");

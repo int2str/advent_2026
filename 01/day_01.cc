@@ -10,6 +10,7 @@
 #include <ranges>
 #include <span>
 #include <string_view>
+#include <utility>
 #include <vector>
 
 #include "testrunner/testrunner.hh"  // IWYU pragma: keep
@@ -66,6 +67,9 @@ using namespace testrunner;
 constexpr char SAMPLE[] = {
 #embed "sample.txt" suffix(, )
     '\0'};
+
+static_assert(find_most_and_least_used(SAMPLE) ==
+              std::pair<std::int64_t, std::int64_t>{186276, 193050});
 
 [[=test]] void sample() {
   const auto [part1, part2] = find_most_and_least_used(SAMPLE);
