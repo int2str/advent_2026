@@ -205,7 +205,7 @@ using NeighborStates = std::inplace_vector<State, 4>;
       .first       = first_index,
       .second      = second_index,
       .second_size = second_size,
-      .distances   = std::move(distances),
+      .distances   = distances,
   };
 }
 

@@ -183,7 +183,7 @@ constexpr auto UNLIMITED = std::numeric_limits<std::size_t>::max();
         next_frontier.push_back(pressed);
       }
     }
-    frontier = std::move(next_frontier);
+    frontier = next_frontier;
   }
 
   return reached;

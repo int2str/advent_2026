@@ -245,7 +245,7 @@ using PortalEdges = std::inplace_vector<PortalEdge, 4>;
       next_layer.emplace(room_name,
                          compute_expanded_distances(room, current_layer));
     }
-    current_layer = std::move(next_layer);
+    current_layer = next_layer;
   }
 
   return current_layer;

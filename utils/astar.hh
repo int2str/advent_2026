@@ -137,8 +137,8 @@ template <typename NODE, typename TARGET, typename ADJACENT, typename HEURISTIC,
                          ADJACENT&& adjacent, HEURISTIC&& heuristic)
     -> std::optional<Detail::DistanceOf<ADJACENT, NODE>> {
   auto is_target = [&](const NODE& node) { return node == target; };
-  return astar<NODE, decltype(is_target), ADJACENT, HEURISTIC, HASH>(
-      start, std::move(is_target), std::forward<ADJACENT>(adjacent),
+  return astar<NODE, decltype(is_target)&, ADJACENT, HEURISTIC, HASH>(
+      start, is_target, std::forward<ADJACENT>(adjacent),
       std::forward<HEURISTIC>(heuristic));
 }
 

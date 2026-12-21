@@ -10,7 +10,6 @@
 #include <stdexcept>
 #include <string_view>
 #include <unordered_map>
-#include <utility>
 
 #include "testrunner/testrunner.hh"  // IWYU pragma: keep
 #include "utils/coordinate.hh"
@@ -117,7 +116,7 @@ struct Equation {
       }
 
       equation.scale_by(factor);
-      pivots.emplace(pivot_node, std::move(equation));
+      pivots.emplace(pivot_node, equation);
       break;
     }
   }

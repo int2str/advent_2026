@@ -30,7 +30,7 @@ template <std::ranges::input_range RANGE>
 
 template <typename FUNCTION>
 [[nodiscard]] constexpr auto uncurry(FUNCTION function) {
-  return [function_ = std::move(function)](auto&& tuple) {
+  return [function_ = function](auto&& tuple) {
     return std::apply(function_, std::forward<decltype(tuple)>(tuple));
   };
 }

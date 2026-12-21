@@ -10,7 +10,6 @@
 #include <ranges>
 #include <stdexcept>
 #include <string_view>
-#include <utility>
 #include <variant>
 #include <vector>
 
@@ -186,9 +185,8 @@ struct Range {
   auto all_ranges = std::vector<Range>(first.size() + second.size());
   std::ranges::merge(first, second, all_ranges.begin(), std::ranges::less{},
                      &Range::low, &Range::low);
-  auto merged = std::vector<Range>{};
-  merged.reserve(all_ranges.size());
-  return std::ranges::fold_left(all_ranges, std::move(merged), append_merged);
+  return std::ranges::fold_left(all_ranges, std::vector<Range>{},
+                                append_merged);
 }
 
 [[nodiscard]] constexpr auto invert_rule(std::vector<Range> ranges,

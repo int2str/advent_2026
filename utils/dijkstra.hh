@@ -136,8 +136,8 @@ template <typename NODE, typename TARGET, typename ADJACENT,
                             ADJACENT&& adjacent)
     -> std::optional<Detail::DistanceOf<ADJACENT, NODE>> {
   auto is_target = [&](const NODE& node) { return node == target; };
-  return dijkstra<NODE, decltype(is_target), ADJACENT, HASH>(
-      start, std::move(is_target), std::forward<ADJACENT>(adjacent));
+  return dijkstra<NODE, decltype(is_target)&, ADJACENT, HASH>(
+      start, is_target, std::forward<ADJACENT>(adjacent));
 }
 
 }  // namespace Utils
