@@ -39,8 +39,7 @@ template <typename DISTANCE, typename HEURISTIC, typename NODE>
 
 template <typename DISTANCE>
 struct ZeroHeuristic {
-  [[nodiscard]] constexpr auto operator()(const auto& /*node*/) const
-      -> DISTANCE {
+  [[nodiscard]] constexpr auto operator()(const auto&) const -> DISTANCE {
     return DISTANCE{};
   }
 };
@@ -67,10 +66,8 @@ struct MinAStar {
 // Shortest distance from `start` to the closest node satisfying `is_goal`,
 // guided by an admissible `heuristic(node)` returning either `Distance` or
 // `std::optional<Distance>` (where `std::nullopt` prunes the node).
-template <typename NODE, typename GOAL, typename ADJACENT, typename HEURISTIC,
-          typename HASH = std::hash<NODE>>
-  requires Detail::HashableNode<NODE, HASH> and
-           std::predicate<GOAL&, const NODE&> and
+template <typename NODE, typename GOAL, typename ADJACENT, typename HEURISTIC>
+  requires Detail::HashableNode<NODE> and std::predicate<GOAL&, const NODE&> and
            Detail::AdjacencyFunction<ADJACENT, NODE> and
            Detail::HeuristicFunction<HEURISTIC, NODE,
                                      Detail::DistanceOf<ADJACENT, NODE>>
@@ -84,7 +81,7 @@ template <typename NODE, typename GOAL, typename ADJACENT, typename HEURISTIC,
   if (not start_h) return std::nullopt;
   Detail::check_non_negative(*start_h);
 
-  auto distances = std::unordered_map<NODE, Distance, HASH>{};
+  auto distances = std::unordered_map<NODE, Distance>{};
   auto queue =
       std::priority_queue<Entry, std::vector<Entry>, Detail::MinAStar>{};
 
@@ -125,9 +122,8 @@ template <typename NODE, typename GOAL, typename ADJACENT, typename HEURISTIC,
 }
 
 // Shortest distance from `start` to `target`.
-template <typename NODE, typename TARGET, typename ADJACENT, typename HEURISTIC,
-          typename HASH = std::hash<NODE>>
-  requires Detail::HashableNode<NODE, HASH> and
+template <typename NODE, typename TARGET, typename ADJACENT, typename HEURISTIC>
+  requires Detail::HashableNode<NODE> and
            (not std::predicate<TARGET&, const NODE&>) and
            std::equality_comparable_with<NODE, TARGET> and
            Detail::AdjacencyFunction<ADJACENT, NODE> and
@@ -136,10 +132,9 @@ template <typename NODE, typename TARGET, typename ADJACENT, typename HEURISTIC,
 [[nodiscard]] auto astar(const NODE& start, const TARGET& target,
                          ADJACENT&& adjacent, HEURISTIC&& heuristic)
     -> std::optional<Detail::DistanceOf<ADJACENT, NODE>> {
-  auto is_target = [&](const NODE& node) { return node == target; };
-  return astar<NODE, decltype(is_target)&, ADJACENT, HEURISTIC, HASH>(
-      start, is_target, std::forward<ADJACENT>(adjacent),
-      std::forward<HEURISTIC>(heuristic));
+  return astar(
+      start, [&](const NODE& node) { return node == target; },
+      std::forward<ADJACENT>(adjacent), std::forward<HEURISTIC>(heuristic));
 }
 
 }  // namespace Utils

@@ -91,14 +91,10 @@ using Rooms = std::unordered_map<char, Room>;
 struct PortalDistances {
   std::array<std::array<std::optional<std::int64_t>, 4>, 4> matrix{};
 
-  [[nodiscard]] constexpr auto operator[](Side from, Side to) const noexcept
-      -> std::optional<std::int64_t> {
-    return matrix[side_index(from)][side_index(to)];
-  }
-
-  [[nodiscard]] constexpr auto operator[](Side from, Side to) noexcept
-      -> std::optional<std::int64_t>& {
-    return matrix[side_index(from)][side_index(to)];
+  [[nodiscard]] constexpr auto operator[](this auto&& self, Side from,
+                                          Side to) noexcept -> decltype(auto) {
+    return std::forward_like<decltype(self)>(
+        self.matrix[side_index(from)][side_index(to)]);
   }
 };
 
@@ -162,23 +158,38 @@ using PortalEdges = std::inplace_vector<PortalEdge, 4>;
          | std::ranges::to<Rooms>();
 }
 
+// Room graphs are undirected, so distances are symmetric and the last side
+// needs no Dijkstra run of its own.
+[[nodiscard]] auto compute_portal_distances(auto portal_for, auto adjacent)
+    -> PortalDistances {
+  auto distances = PortalDistances{};
+  for (const auto start_index : std::views::indices(ALL_SIDES.size())) {
+    const auto start_side             = ALL_SIDES[start_index];
+    distances[start_side, start_side] = 0;
+    if (start_index + 1 == ALL_SIDES.size()) break;
+
+    const auto result = Utils::dijkstra(portal_for(start_side), adjacent);
+    for (const auto end_index :
+         std::views::iota(start_index + 1, ALL_SIDES.size())) {
+      const auto end_side = ALL_SIDES[end_index];
+      const auto distance = result.distance_to(portal_for(end_side));
+      distances[start_side, end_side] = distance;
+      distances[end_side, start_side] = distance;
+    }
+  }
+  return distances;
+}
+
 [[nodiscard]] auto compute_mundane_distances(const Room& room)
     -> PortalDistances {
   const auto& grid    = room.mundane;
   const auto walkable = [&](Utils::Coordinate position) {
     return grid.walkable_neighbors(position, '#');
   };
-
-  auto distances = PortalDistances{};
-  for (const auto start_side : ALL_SIDES) {
-    const auto start_position = portal_coordinate(grid, start_side);
-    const auto result         = Utils::dijkstra(start_position, walkable);
-    for (const auto end_side : ALL_SIDES) {
-      distances[start_side, end_side] =
-          result.distance_to(portal_coordinate(grid, end_side));
-    }
-  }
-  return distances;
+  const auto portal_for = [&](Side side) {
+    return portal_coordinate(grid, side);
+  };
+  return compute_portal_distances(portal_for, walkable);
 }
 
 [[nodiscard]] auto compute_expanded_distances(
@@ -214,22 +225,13 @@ using PortalEdges = std::inplace_vector<PortalEdge, 4>;
     return edges;
   };
 
-  auto distances = PortalDistances{};
-  for (const auto start_side : ALL_SIDES) {
-    const auto start_node = PortalNode{
-        .coordinate = portal_coordinate(grid, start_side),
-        .side       = start_side,
+  const auto portal_for = [&](Side side) {
+    return PortalNode{
+        .coordinate = portal_coordinate(grid, side),
+        .side       = side,
     };
-    const auto result = Utils::dijkstra(start_node, adjacent);
-    for (const auto end_side : ALL_SIDES) {
-      const auto end_node = PortalNode{
-          .coordinate = portal_coordinate(grid, end_side),
-          .side       = end_side,
-      };
-      distances[start_side, end_side] = result.distance_to(end_node);
-    }
-  }
-  return distances;
+  };
+  return compute_portal_distances(portal_for, adjacent);
 }
 
 [[nodiscard]] auto compute_layer_distances(const Rooms& rooms, int depth)
@@ -239,13 +241,13 @@ using PortalEdges = std::inplace_vector<PortalEdge, 4>;
     current_layer.emplace(room_name, compute_mundane_distances(room));
   }
 
-  for ([[maybe_unused]] const auto layer : std::views::iota(0, depth)) {
+  for (const auto _ : std::views::indices(depth)) {
     auto next_layer = LayerDistances{};
     for (const auto& [room_name, room] : rooms) {
       next_layer.emplace(room_name,
                          compute_expanded_distances(room, current_layer));
     }
-    current_layer = next_layer;
+    current_layer = std::move(next_layer);
   }
 
   return current_layer;

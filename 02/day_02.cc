@@ -22,7 +22,9 @@ constexpr auto START_COLOR = 'r';
 }
 
 [[nodiscard]] constexpr auto color_index(char color) -> std::uint8_t {
-  return static_cast<std::uint8_t>(COLOR_ORDER.find(color));
+  const auto index = COLOR_ORDER.find(color);
+  contract_assert(index != std::string_view::npos);
+  return static_cast<std::uint8_t>(index);
 }
 
 using ColorCounts = std::array<std::int64_t, COLORS>;
@@ -61,15 +63,15 @@ using ColorCounts = std::array<std::int64_t, COLORS>;
     return distance(from, to) + (COLORS * (counts[to] - 1));
   };
 
-  // This assumption makes the code simpler ...
-  static_assert(color_index(START_COLOR) == 0);
-  const auto backwards_from_start = std::views::concat(
-      std::views::single(std::uint8_t{0}),
+  constexpr auto START_INDEX = color_index(START_COLOR);
+  static_assert(START_INDEX == 0);
+  const auto visit_order = std::views::concat(
+      std::views::single(START_INDEX),
       std::views::iota(std::uint8_t{1}, COLORS) | std::views::reverse);
 
   return Utils::sum(
-      std::views::concat(std::views::single(std::uint8_t{0}),
-                         backwards_from_start | std::views::filter(present))  //
+      std::views::concat(std::views::single(START_INDEX),
+                         visit_order | std::views::filter(present))  //
       | std::views::pairwise_transform(cost));
 }
 

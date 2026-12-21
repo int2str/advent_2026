@@ -12,6 +12,7 @@
 #include <stdexcept>
 #include <string_view>
 #include <utility>
+#include <variant>
 #include <vector>
 
 #include "testrunner/testrunner.hh"  // IWYU pragma: keep
@@ -20,24 +21,9 @@
 
 namespace Day05 {
 
-enum class OpCode : std::uint8_t {
-  Append,
-  Multiply,
-  Divide,
-  Replace,
-  Octal,
-  Backspace,
-};
-
-struct Button {
-  OpCode opcode;
-  std::uint8_t a{};
-  std::uint8_t b{};
-};
-
 [[nodiscard]] constexpr auto replace_digits(std::uint64_t value,
                                             std::uint8_t find,
-                                            std::uint8_t replace)
+                                            std::uint8_t replace) noexcept
     -> std::uint64_t {
   auto new_value = std::uint64_t{};
   auto decade    = std::uint64_t{1};
@@ -55,7 +41,8 @@ struct Button {
   return new_value;
 }
 
-[[nodiscard]] constexpr auto octal(std::uint64_t value) -> std::uint64_t {
+[[nodiscard]] constexpr auto to_octal(std::uint64_t value) noexcept
+    -> std::uint64_t {
   auto new_value = std::uint64_t{};
   auto decade    = std::uint64_t{1};
 
@@ -69,104 +56,114 @@ struct Button {
   return new_value;
 }
 
-[[nodiscard]] constexpr auto press(Button button, std::uint64_t value)
-    -> std::uint64_t {
-  switch (button.opcode) {
-    case OpCode::Append:
-      return (value * 10) + static_cast<std::uint64_t>(button.a);
-    case OpCode::Multiply:
-      return value * static_cast<std::uint64_t>(button.a);
-    case OpCode::Divide:
-      return value / static_cast<std::uint64_t>(button.a);
-    case OpCode::Replace:
-      return replace_digits(value, button.a, button.b);
-    case OpCode::Octal:
-      return octal(value);
-    case OpCode::Backspace:
-      return value / 10;
-  }
+struct Append {
+  std::uint8_t digit;
 
-  std::unreachable();
+  [[nodiscard]] constexpr auto operator()(std::uint64_t value) const noexcept
+      -> std::uint64_t {
+    return (value * 10) + digit;
+  }
+};
+
+struct Multiply {
+  std::uint8_t factor;
+
+  [[nodiscard]] constexpr auto operator()(std::uint64_t value) const noexcept
+      -> std::uint64_t {
+    return value * factor;
+  }
+};
+
+struct Divide {
+  std::uint8_t divisor;
+
+  [[nodiscard]] constexpr auto operator()(std::uint64_t value) const noexcept
+      -> std::uint64_t {
+    return value / divisor;
+  }
+};
+
+struct Replace {
+  std::uint8_t from;
+  std::uint8_t to;
+
+  [[nodiscard]] constexpr auto operator()(std::uint64_t value) const noexcept
+      -> std::uint64_t {
+    return replace_digits(value, from, to);
+  }
+};
+
+struct Octal {
+  [[nodiscard]] constexpr auto operator()(std::uint64_t value) const noexcept
+      -> std::uint64_t {
+    return to_octal(value);
+  }
+};
+
+struct Backspace {
+  [[nodiscard]] constexpr auto operator()(std::uint64_t value) const noexcept
+      -> std::uint64_t {
+    return value / 10;
+  }
+};
+
+using Button =
+    std::variant<Append, Multiply, Divide, Replace, Octal, Backspace>;
+
+[[nodiscard]] constexpr auto press(const Button& button,
+                                   std::uint64_t value) noexcept
+    -> std::uint64_t {
+  return button.visit([value](const auto& op) { return op(value); });
 }
 
 [[nodiscard]] constexpr auto is_digit(char chr) noexcept -> bool {
   return chr >= '0' and chr <= '9';
 }
 
-[[nodiscard]] constexpr auto parse(std::string_view button_map)
-    -> std::vector<Button> {
-  auto buttons = std::vector<Button>{};
+[[nodiscard]] constexpr auto digit_value(char chr) noexcept -> std::uint8_t {
+  return static_cast<std::uint8_t>(chr - '0');
+}
 
-  for (const auto token : Utils::split(Utils::trimmed(button_map), " ")) {
-    if (token.length() < 3) {
-      throw std::invalid_argument(
-          std::format("Invalid token length <3 ({})", token));
-    }
-
-    if (token.front() != '[' or token.back() != ']') {
-      throw std::invalid_argument(
-          std::format("Invalid button framing ({})", token));
-    }
-
-    const auto inner = token.substr(1, token.length() - 2);
-
-    if (inner.length() == 1  //
-        and is_digit(inner.front())) {
-      buttons.push_back(
-          Button{.opcode = OpCode::Append,
-                 .a      = static_cast<std::uint8_t>(inner.front() - '0')});
-      continue;
-    }
-
-    if (inner.length() == 2       //
-        and inner.front() == '*'  //
-        and is_digit(inner.back())) {
-      buttons.push_back(
-          Button{.opcode = OpCode::Multiply,
-                 .a      = static_cast<std::uint8_t>(inner.back() - '0')});
-      continue;
-    }
-
-    if (inner.length() == 2       //
-        and inner.front() == '/'  //
-        and is_digit(inner.back())) {
-      if (inner.back() == '0') {
-        throw std::invalid_argument(
-            std::format("Division by zero ({})", token));
-      }
-      buttons.push_back(
-          Button{.opcode = OpCode::Divide,
-                 .a      = static_cast<std::uint8_t>(inner.back() - '0')});
-      continue;
-    }
-
-    if (inner.length() == 4          //
-        and is_digit(inner.front())  //
-        and inner[1] == '-'          //
-        and inner[2] == '>'          //
-        and is_digit(inner.back())) {
-      buttons.push_back(
-          Button{.opcode = OpCode::Replace,
-                 .a      = static_cast<std::uint8_t>(inner.front() - '0'),
-                 .b      = static_cast<std::uint8_t>(inner.back() - '0')});
-      continue;
-    }
-
-    if (inner == "oct") {
-      buttons.push_back(Button{.opcode = OpCode::Octal});
-      continue;
-    }
-
-    if (inner == "bksp") {
-      buttons.push_back(Button{.opcode = OpCode::Backspace});
-      continue;
-    }
-
-    throw std::invalid_argument(
-        std::format("Unhandled button type ({})", token));
+[[nodiscard]] constexpr auto parse_button(std::string_view token) -> Button {
+  if (token.size() < 3 or not token.starts_with('[') or
+      not token.ends_with(']')) {
+    throw std::invalid_argument(std::format("Invalid button ({})", token));
   }
 
-  return buttons;
+  const auto inner = token.substr(1, token.size() - 2);
+
+  if (inner.size() == 1 and is_digit(inner.front())) {
+    return Append{digit_value(inner.front())};
+  }
+
+  if (inner.size() == 2 and inner.starts_with('*') and is_digit(inner.back())) {
+    return Multiply{digit_value(inner.back())};
+  }
+
+  if (inner.size() == 2 and inner.starts_with('/') and is_digit(inner.back())) {
+    if (inner.back() == '0') {
+      throw std::invalid_argument(std::format("Division by zero ({})", token));
+    }
+    return Divide{digit_value(inner.back())};
+  }
+
+  if (inner.size() == 4 and is_digit(inner.front()) and inner[1] == '-' and
+      inner[2] == '>' and is_digit(inner.back())) {
+    return Replace{.from = digit_value(inner.front()),
+                   .to   = digit_value(inner.back())};
+  }
+
+  if (inner == "oct") return Octal{};
+  if (inner == "bksp") return Backspace{};
+
+  throw std::invalid_argument(std::format("Unhandled button type ({})", token));
+}
+
+[[nodiscard]] constexpr auto parse(std::string_view button_map)
+    -> std::vector<Button> {
+  return Utils::split(Utils::trimmed(button_map), " ")  //
+         | std::views::transform(parse_button)          //
+         | std::ranges::to<std::vector>();
 }
 
 constexpr auto MAX_VALUE = std::size_t{10'000};
@@ -182,7 +179,7 @@ constexpr auto UNLIMITED = std::numeric_limits<std::size_t>::max();
   for (auto presses = 0UZ; presses < max_presses and not frontier.empty();
        ++presses) {
     auto next_frontier = std::vector<std::uint64_t>{};
-    for (const auto [value, button] :
+    for (const auto& [value, button] :
          std::views::cartesian_product(frontier, buttons)) {
       const auto pressed = press(button, value);
       if (pressed < MAX_VALUE and not reached.test(pressed)) {
@@ -190,7 +187,7 @@ constexpr auto UNLIMITED = std::numeric_limits<std::size_t>::max();
         next_frontier.push_back(pressed);
       }
     }
-    frontier = next_frontier;
+    frontier = std::move(next_frontier);
   }
 
   return reached;
@@ -202,8 +199,8 @@ constexpr auto UNLIMITED = std::numeric_limits<std::size_t>::max();
   const auto is_reached = [&](std::size_t value) {
     return reached.test(value);
   };
-  return static_cast<std::int64_t>(Utils::sum(std::views::iota(0UZ, MAX_VALUE) |
-                                              std::views::filter(is_reached)));
+  return Utils::sum<std::int64_t>(std::views::indices(MAX_VALUE) |
+                                  std::views::filter(is_reached));
 }
 
 [[nodiscard]] constexpr auto part1(std::string_view input) -> std::int64_t {

@@ -65,8 +65,9 @@ constexpr char SAMPLE[] = {
   day's object also depends on its directory, so a newly created file counts too.
 - **Compile-time solutions:** everything in `utils/input.hh` is `constexpr`, so
   `static_assert(part1(SAMPLE) == 161);` works whenever the solution is constexpr
-  (`std::vector` and `std::string` are fine; `unordered_map` isn't). Heavy inputs
-  can hit the constexpr limit (`-fconstexpr-ops-limit`).
+  (`std::vector`, `std::string`, and C++26 `std::flat_map`/`std::flat_set` are
+  fine; `std::unordered_map` isn't). Heavy inputs can hit the constexpr limit
+  (`-fconstexpr-ops-limit`).
 - **`input.txt` is optional:** it's in `.gitignore`. A day without one skips its
   `input` test (`#if __has_embed("input.txt")`).
 - **Iterator style still works:** `Utils::stream(INPUT)` returns a
@@ -91,7 +92,7 @@ Need a second example? Add `sample2.txt` and a second `#embed` block.
 | `utils/graph.hh`       | `WeightedEdge`, adjacency concepts shared by the searches     |
 | `utils/dijkstra.hh`    | `dijkstra(start[, target\|goal], adjacent)`, `DijkstraResult`   |
 | `utils/astar.hh`       | `astar(start, target\|goal, adjacent, heuristic)`             |
-| `utils/overloaded.hh`  | `overloaded{lambdas...}` for `visit`                         |
+| `utils/overloaded.hh`  | `Overloaded{lambdas...}` for `visit`                         |
 
 `utils/utils_test.cc` holds their tests; most of them are `static_assert`s.
 

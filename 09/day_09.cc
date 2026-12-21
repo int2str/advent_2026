@@ -135,7 +135,7 @@ using Board = Utils::Grid<std::uint8_t>;
                                                std::size_t total_cells)
     -> bool {
   auto current  = start;
-  auto previous = Utils::Coordinate{-1, -1};
+  auto previous = std::optional<Utils::Coordinate>{};
   auto steps    = std::size_t{};
 
   while (true) {
@@ -146,8 +146,8 @@ using Board = Utils::Grid<std::uint8_t>;
       if ((cell & dir.bit) == 0) continue;
       const auto candidate = current + dir.offset;
       if (candidate == previous) continue;
-      if (not board.contains(candidate) or not is_fixed(board[candidate]) or
-          (board[candidate] & dir.opposite) == 0) {
+      const auto neighbor = board.get(candidate);
+      if (not is_fixed(neighbor) or (neighbor & dir.opposite) == 0) {
         return false;
       }
       next = candidate;
@@ -160,33 +160,32 @@ using Board = Utils::Grid<std::uint8_t>;
   }
 }
 
-[[nodiscard]] constexpr auto build_coordinate_queue(
-    const Board& board, std::optional<Utils::Coordinate> changed)
-    -> std::vector<Utils::Coordinate> {
-  if (not changed) {
-    return board.coordinates() | std::ranges::to<std::vector>();
-  }
-
-  auto coordinates = std::vector<Utils::Coordinate>{*changed};
-  for (const auto& dir : DIRECTIONS) {
-    const auto neighbor = *changed + dir.offset;
-    if (board.contains(neighbor) and board[neighbor] != Connector::Blocked) {
-      coordinates.push_back(neighbor);
-    }
-  }
-  return coordinates;
-}
-
 [[nodiscard]] constexpr auto propagate(Board board,
                                        std::optional<Utils::Coordinate> changed,
                                        std::size_t total_cells)
     -> std::optional<Board> {
-  auto coordinate_queue = build_coordinate_queue(board, changed);
+  auto coordinate_queue = std::vector<Utils::Coordinate>{};
   auto newly_fixed      = std::vector<Utils::Coordinate>{};
-  if (changed) newly_fixed.push_back(*changed);
+  auto queued = Utils::Grid<std::uint8_t>{board.width(), board.height()};
 
-  auto queued = Board{board.width(), board.height()};
-  for (const auto at : coordinate_queue) queued[at] = 1;
+  const auto enqueue = [&](Utils::Coordinate at) {
+    if (board.contains(at) and board[at] != Connector::Blocked and
+        queued[at] == 0) {
+      queued[at] = 1;
+      coordinate_queue.push_back(at);
+    }
+  };
+  const auto enqueue_neighbors = [&](Utils::Coordinate at) {
+    for (const auto& dir : DIRECTIONS) enqueue(at + dir.offset);
+  };
+
+  if (changed) {
+    enqueue(*changed);
+    enqueue_neighbors(*changed);
+    newly_fixed.push_back(*changed);
+  } else {
+    for (const auto at : board.coordinates()) enqueue(at);
+  }
 
   while (not coordinate_queue.empty()) {
     const auto at = coordinate_queue.back();
@@ -194,8 +193,6 @@ using Board = Utils::Grid<std::uint8_t>;
     queued[at] = 0;
 
     const auto cell = board[at];
-    if (cell == Connector::Blocked) continue;
-
     const auto allowed =
         static_cast<std::uint8_t>(cell & allowed_connectors(board, at));
     if (std::popcount(allowed) < 2) return std::nullopt;
@@ -208,14 +205,7 @@ using Board = Utils::Grid<std::uint8_t>;
     if (updated != cell) {
       board[at] = updated;
       if (is_fixed(updated)) newly_fixed.push_back(at);
-      for (const auto& dir : DIRECTIONS) {
-        const auto neighbor = at + dir.offset;
-        if (board.contains(neighbor) and
-            board[neighbor] != Connector::Blocked and queued[neighbor] == 0) {
-          queued[neighbor] = 1;
-          coordinate_queue.push_back(neighbor);
-        }
-      }
+      enqueue_neighbors(at);
     }
   }
 

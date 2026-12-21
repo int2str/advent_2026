@@ -4,7 +4,7 @@
 namespace Utils {
 
 template <typename... TYPES>
-struct overloaded : TYPES... {
+struct Overloaded : TYPES... {
   using TYPES::operator()...;
 };
 

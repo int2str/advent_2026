@@ -10,6 +10,7 @@
 #include <stdexcept>
 #include <string_view>
 #include <unordered_map>
+#include <utility>
 
 #include "testrunner/testrunner.hh"  // IWYU pragma: keep
 #include "utils/coordinate.hh"
@@ -100,6 +101,7 @@ struct Equation {
     return lhs != target and (rhs == target or lhs < rhs);
   };
 
+  // Each entry maps pivot -> remainder representing: pivot + terms = (x, y)
   auto pivots = std::unordered_map<std::string_view, Equation>{};
 
   for (auto equation :
@@ -116,7 +118,7 @@ struct Equation {
       }
 
       equation.scale_by(factor);
-      pivots.emplace(pivot_node, equation);
+      pivots.emplace(pivot_node, std::move(equation));
       break;
     }
   }

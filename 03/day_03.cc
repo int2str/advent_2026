@@ -28,10 +28,8 @@ namespace Day03 {
 
   const auto squares_from = [&](auto index, Utils::Coordinate a) {
     return std::ranges::count_if(
-        locations                          //
-            | std::views::drop(index + 1)  //
-            | std::views::filter([&](auto b) { return valid_edge(a, b); }),
-        [&](auto b) { return completes_square(a, b); });
+        locations | std::views::drop(index + 1),
+        [&](auto b) { return valid_edge(a, b) and completes_square(a, b); });
   };
 
   return Utils::sum(std::views::enumerate(locations)  //
@@ -44,6 +42,8 @@ namespace Day03 {
   });
 }
 
+// `locations` is in row-major order, so `b.x > a.x` picks each tilted square's
+// unique topmost-leftmost edge once.
 [[nodiscard]] constexpr auto part2(std::string_view input) -> std::int64_t {
   return count_squares(input, [](Utils::Coordinate a, Utils::Coordinate b) {
     return b.x > a.x;

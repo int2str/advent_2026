@@ -39,8 +39,7 @@ struct Below {
 };
 
 struct Always {
-  [[nodiscard]] constexpr auto operator()(
-      std::int64_t /*unused*/) const noexcept -> bool {
+  [[nodiscard]] constexpr auto operator()(std::int64_t) const noexcept -> bool {
     return true;
   }
 };
@@ -83,7 +82,8 @@ struct Rule {
 
 [[nodiscard]] constexpr auto parse_rule(std::string_view line) -> Rule {
   const auto tokens = Utils::split(line, " ");
-  if (tokens.size() != 5 and tokens.size() != 9) {
+  if ((tokens.size() != 5 and tokens.size() != 9) or tokens[0] != "acc" or
+      tokens[1] != "=") {
     throw std::invalid_argument(std::format("Invalid rule ({})", line));
   }
 
@@ -99,6 +99,9 @@ struct Rule {
 
   const auto condition = [&]() -> Condition {
     if (tokens.size() == 5) return Always{};
+    if (tokens[5] != "if" or tokens[6] != "acc") {
+      throw std::invalid_argument(std::format("Invalid condition ({})", line));
+    }
     const auto compare = Utils::to_number(tokens[8]);
     if (tokens[7] == "<") return Below{compare};
     if (tokens[7] == ">") return Above{compare};
@@ -106,13 +109,6 @@ struct Rule {
   }();
 
   return {.op = op, .condition = condition};
-}
-
-[[nodiscard]] constexpr auto parse_rules(std::string_view input)
-    -> std::vector<Rule> {
-  return Utils::lines(input)                  //
-         | std::views::transform(parse_rule)  //
-         | std::ranges::to<std::vector>();
 }
 
 struct Range {
@@ -131,7 +127,7 @@ struct Range {
 }
 
 [[nodiscard]] constexpr auto invert_op(Range range, const Op& op) -> Range {
-  return op.visit(Utils::overloaded{
+  return op.visit(Utils::Overloaded{
       [range](const Add& add) {
         return Range{range.low - add.value, range.high - add.value};
       },
@@ -144,7 +140,7 @@ struct Range {
 [[nodiscard]] constexpr auto clip_matching(Range range,
                                            const Condition& condition)
     -> std::optional<Range> {
-  return condition.visit(Utils::overloaded{
+  return condition.visit(Utils::Overloaded{
       [range](const Always&) -> std::optional<Range> { return range; },
       [range](const Above& above) {
         return make_range(std::max(range.low, above.value + 1), range.high);
@@ -158,7 +154,7 @@ struct Range {
 [[nodiscard]] constexpr auto clip_non_matching(Range range,
                                                const Condition& condition)
     -> std::optional<Range> {
-  return condition.visit(Utils::overloaded{
+  return condition.visit(Utils::Overloaded{
       [](const Always&) -> std::optional<Range> { return std::nullopt; },
       [range](const Above& above) {
         return make_range(range.low, std::min(range.high, above.value));
@@ -228,10 +224,10 @@ struct Range {
 }
 
 [[nodiscard]] constexpr auto part2(std::string_view input) -> std::int64_t {
-  const auto rules = parse_rules(input);
-  const auto valid_inputs =
-      std::ranges::fold_left(rules | std::views::reverse,
-                             std::vector<Range>{{2026, 2026}}, invert_rule);
+  const auto lines        = Utils::lines(input);
+  const auto valid_inputs = std::ranges::fold_left(
+      lines | std::views::reverse | std::views::transform(parse_rule),
+      std::vector<Range>{{2026, 2026}}, invert_rule);
   return Utils::sum(valid_inputs | std::views::transform(&Range::size));
 }
 

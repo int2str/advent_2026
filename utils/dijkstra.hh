@@ -14,9 +14,9 @@
 
 namespace Utils {
 
-template <typename NODE, typename DISTANCE, typename HASH = std::hash<NODE>>
+template <typename NODE, typename DISTANCE>
 struct DijkstraResult {
-  std::unordered_map<NODE, DISTANCE, HASH> distances;
+  std::unordered_map<NODE, DISTANCE> distances;
 
   [[nodiscard]] auto distance_to(const NODE& target) const
       -> std::optional<DISTANCE> {
@@ -48,15 +48,15 @@ struct MinDistance {
 // Shortest distances from `start` to every reachable node.
 // `adjacent(node)` returns any input range of either `WeightedEdge<NODE, D>`
 // or bare `NODE` (treated as unit weight).
-template <typename NODE, typename ADJACENT, typename HASH = std::hash<NODE>>
-  requires Detail::HashableNode<NODE, HASH> and
+template <typename NODE, typename ADJACENT>
+  requires Detail::HashableNode<NODE> and
            Detail::AdjacencyFunction<ADJACENT, NODE>
 [[nodiscard]] auto dijkstra(const NODE& start, ADJACENT&& adjacent)
-    -> DijkstraResult<NODE, Detail::DistanceOf<ADJACENT, NODE>, HASH> {
+    -> DijkstraResult<NODE, Detail::DistanceOf<ADJACENT, NODE>> {
   using Distance = Detail::DistanceOf<ADJACENT, NODE>;
   using Entry    = Detail::QueueEntry<NODE, Distance>;
 
-  auto result = DijkstraResult<NODE, Distance, HASH>{};
+  auto result = DijkstraResult<NODE, Distance>{};
   auto queue =
       std::priority_queue<Entry, std::vector<Entry>, Detail::MinDistance>{};
 
@@ -89,33 +89,29 @@ template <typename NODE, typename ADJACENT, typename HASH = std::hash<NODE>>
 
 // Shortest distance from `start` to the closest node satisfying `is_goal`:
 // A* without a heuristic.
-template <typename NODE, typename GOAL, typename ADJACENT,
-          typename HASH = std::hash<NODE>>
-  requires Detail::HashableNode<NODE, HASH> and
-           std::predicate<GOAL&, const NODE&> and
+template <typename NODE, typename GOAL, typename ADJACENT>
+  requires Detail::HashableNode<NODE> and std::predicate<GOAL&, const NODE&> and
            Detail::AdjacencyFunction<ADJACENT, NODE>
 [[nodiscard]] auto dijkstra(const NODE& start, GOAL&& is_goal,
                             ADJACENT&& adjacent)
     -> std::optional<Detail::DistanceOf<ADJACENT, NODE>> {
   using NoHeuristic = Detail::ZeroHeuristic<Detail::DistanceOf<ADJACENT, NODE>>;
-  return astar<NODE, GOAL, ADJACENT, NoHeuristic, HASH>(
-      start, std::forward<GOAL>(is_goal), std::forward<ADJACENT>(adjacent),
-      NoHeuristic{});
+  return astar(start, std::forward<GOAL>(is_goal),
+               std::forward<ADJACENT>(adjacent), NoHeuristic{});
 }
 
 // Shortest distance from `start` to `target`.
-template <typename NODE, typename TARGET, typename ADJACENT,
-          typename HASH = std::hash<NODE>>
-  requires Detail::HashableNode<NODE, HASH> and
+template <typename NODE, typename TARGET, typename ADJACENT>
+  requires Detail::HashableNode<NODE> and
            (not std::predicate<TARGET&, const NODE&>) and
            std::equality_comparable_with<NODE, TARGET> and
            Detail::AdjacencyFunction<ADJACENT, NODE>
 [[nodiscard]] auto dijkstra(const NODE& start, const TARGET& target,
                             ADJACENT&& adjacent)
     -> std::optional<Detail::DistanceOf<ADJACENT, NODE>> {
-  auto is_target = [&](const NODE& node) { return node == target; };
-  return dijkstra<NODE, decltype(is_target)&, ADJACENT, HASH>(
-      start, is_target, std::forward<ADJACENT>(adjacent));
+  return dijkstra(
+      start, [&](const NODE& node) { return node == target; },
+      std::forward<ADJACENT>(adjacent));
 }
 
 }  // namespace Utils

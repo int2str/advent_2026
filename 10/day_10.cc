@@ -10,6 +10,7 @@
 #include <functional>
 #include <inplace_vector>
 #include <limits>
+#include <mdspan>
 #include <optional>
 #include <queue>
 #include <ranges>
@@ -30,6 +31,7 @@
 
 namespace Day10 {
 
+inline constexpr auto DIRECTIONS      = Utils::Direction::ALL.size();
 inline constexpr auto MAX_ROBOTS      = std::size_t{16};
 inline constexpr auto MAX_PAIR_STATES = std::size_t{25'000};
 inline constexpr auto UNREACHABLE = std::numeric_limits<std::uint16_t>::max();
@@ -55,8 +57,8 @@ namespace Day10 {
 
 using Predecessors = std::inplace_vector<std::uint16_t, 2>;
 
-using StepTable        = std::vector<std::array<std::uint16_t, 4>>;
-using PredecessorTable = std::vector<std::array<Predecessors, 4>>;
+using StepTable        = std::vector<std::array<std::uint16_t, DIRECTIONS>>;
+using PredecessorTable = std::vector<std::array<Predecessors, DIRECTIONS>>;
 
 struct Maze {
   std::uint16_t start{};
@@ -71,17 +73,17 @@ struct Maze {
 struct PairTable {
   std::size_t first{};
   std::size_t second{};
+  std::size_t first_size{};
   std::size_t second_size{};
   std::vector<std::uint16_t> distances;
 
   [[nodiscard]] auto distance(const State& state) const -> std::uint16_t {
-    return distances[(static_cast<std::size_t>(state.positions[first]) *
-                      second_size) +
-                     static_cast<std::size_t>(state.positions[second])];
+    const auto table = std::mdspan{distances.data(), first_size, second_size};
+    return table[state.positions[first], state.positions[second]];
   }
 };
 
-using NeighborStates = std::inplace_vector<State, 4>;
+using NeighborStates = std::inplace_vector<State, DIRECTIONS>;
 
 [[nodiscard]] constexpr auto parse_grids(std::string_view input)
     -> std::vector<Utils::Grid<char>> {
@@ -125,18 +127,16 @@ using NeighborStates = std::inplace_vector<State, 4>;
 [[nodiscard]] auto step_table(const std::vector<Utils::Coordinate>& cells)
     -> StepTable {
   auto cell_ids = std::unordered_map<Utils::Coordinate, std::uint16_t>{};
-  for (const auto [index, at] : std::views::enumerate(cells)) {
-    cell_ids.emplace(at, static_cast<std::uint16_t>(index));
+  for (const auto index : std::views::indices(cells.size())) {
+    cell_ids.emplace(cells[index], static_cast<std::uint16_t>(index));
   }
 
   auto steps = StepTable(cells.size());
-  for (const auto [index, at] : std::views::enumerate(cells)) {
-    for (const auto [direction, offset] :
-         std::views::enumerate(Utils::Direction::ALL)) {
-      const auto found = cell_ids.find(at + offset);
-      steps[static_cast<std::size_t>(index)]
-           [static_cast<std::size_t>(direction)] =
-               found != cell_ids.end() ? found->second
+  for (const auto index : std::views::indices(cells.size())) {
+    for (auto&& [target, offset] :
+         std::views::zip(steps[index], Utils::Direction::ALL)) {
+      const auto found = cell_ids.find(cells[index] + offset);
+      target = found != cell_ids.end() ? found->second
                                        : static_cast<std::uint16_t>(index);
     }
   }
@@ -146,9 +146,9 @@ using NeighborStates = std::inplace_vector<State, 4>;
 [[nodiscard]] auto predecessor_table(const StepTable& steps)
     -> PredecessorTable {
   auto predecessors = PredecessorTable(steps.size());
-  for (const auto [cell, targets] : std::views::enumerate(steps)) {
-    for (const auto [direction, target] : std::views::enumerate(targets)) {
-      predecessors[target][static_cast<std::size_t>(direction)].push_back(
+  for (const auto cell : std::views::indices(steps.size())) {
+    for (const auto direction : std::views::indices(DIRECTIONS)) {
+      predecessors[steps[cell][direction]][direction].push_back(
           static_cast<std::uint16_t>(cell));
     }
   }
@@ -181,54 +181,50 @@ using NeighborStates = std::inplace_vector<State, 4>;
 
 [[nodiscard]] auto build_maze(const Utils::Grid<char>& grid,
                               Utils::Coordinate robot) -> Maze {
-  const auto cells   = reachable_cells(grid, robot);
+  const auto cells = reachable_cells(grid, robot);
+  contract_assert(cells.size() < UNREACHABLE);
   const auto shelter = std::ranges::find_if(
       cells, [&](Utils::Coordinate at) { return grid[at] == 'S'; });
   contract_assert(shelter != cells.end());
 
-  const auto goal         = static_cast<std::uint16_t>(shelter - cells.begin());
-  const auto step         = step_table(cells);
-  const auto predecessors = predecessor_table(step);
+  const auto goal       = static_cast<std::uint16_t>(shelter - cells.begin());
+  auto step             = step_table(cells);
+  auto predecessors     = predecessor_table(step);
+  auto distance_to_goal = distances_to(goal, predecessors);
   return Maze{
       .start            = 0,
       .goal             = goal,
-      .step             = step,
-      .predecessors     = predecessors,
-      .distance_to_goal = distances_to(goal, predecessors),
+      .step             = std::move(step),
+      .predecessors     = std::move(predecessors),
+      .distance_to_goal = std::move(distance_to_goal),
   };
 }
 
 [[nodiscard]] auto build_pair_table(std::size_t first_index,
                                     std::size_t second_index, const Maze& first,
                                     const Maze& second) -> PairTable {
-  const auto second_size = second.size();
   auto distances =
-      std::vector<std::uint16_t>(first.size() * second_size, UNREACHABLE);
-
-  const auto index_of = [second_size](std::uint16_t first_cell,
-                                      std::uint16_t second_cell) {
-    return (static_cast<std::size_t>(first_cell) * second_size) +
-           static_cast<std::size_t>(second_cell);
-  };
+      std::vector<std::uint16_t>(first.size() * second.size(), UNREACHABLE);
+  const auto table = std::mdspan{distances.data(), first.size(), second.size()};
 
   auto queue = std::queue<std::pair<std::uint16_t, std::uint16_t>>{};
-  distances[index_of(first.goal, second.goal)] = 0;
+  table[first.goal, second.goal] = 0;
   queue.emplace(first.goal, second.goal);
 
   while (not queue.empty()) {
     const auto [first_cell, second_cell] = queue.front();
     queue.pop();
-    const auto next_distance = static_cast<std::uint16_t>(
-        distances[index_of(first_cell, second_cell)] + 1);
+    const auto next_distance =
+        static_cast<std::uint16_t>(table[first_cell, second_cell] + 1);
 
-    for (const auto direction : std::views::iota(0UZ, 4UZ)) {
+    for (const auto direction : std::views::indices(DIRECTIONS)) {
       for (const auto first_predecessor :
            first.predecessors[first_cell][direction]) {
         for (const auto second_predecessor :
              second.predecessors[second_cell][direction]) {
-          const auto index = index_of(first_predecessor, second_predecessor);
-          if (distances[index] == UNREACHABLE) {
-            distances[index] = next_distance;
+          auto& cell = table[first_predecessor, second_predecessor];
+          if (cell == UNREACHABLE) {
+            cell = next_distance;
             queue.emplace(first_predecessor, second_predecessor);
           }
         }
@@ -239,15 +235,30 @@ using NeighborStates = std::inplace_vector<State, 4>;
   return PairTable{
       .first       = first_index,
       .second      = second_index,
-      .second_size = second_size,
-      .distances   = distances,
+      .first_size  = first.size(),
+      .second_size = second.size(),
+      .distances   = std::move(distances),
   };
+}
+
+[[nodiscard]] auto build_pair_tables(const std::vector<Maze>& mazes)
+    -> std::vector<PairTable> {
+  auto pair_tables = std::vector<PairTable>{};
+  for (const auto first : std::views::indices(mazes.size())) {
+    for (const auto second : std::views::iota(first + 1, mazes.size())) {
+      if (mazes[first].size() * mazes[second].size() <= MAX_PAIR_STATES) {
+        pair_tables.push_back(
+            build_pair_table(first, second, mazes[first], mazes[second]));
+      }
+    }
+  }
+  return pair_tables;
 }
 
 [[nodiscard]] auto minimum_synchronized_moves(const Utils::Grid<char>& grid)
     -> std::int64_t {
   const auto robots = grid.find_all('@');
-  contract_assert(robots.size() <= MAX_ROBOTS);
+  contract_assert(not robots.empty() and robots.size() <= MAX_ROBOTS);
 
   const auto mazes = robots  //
                      | std::views::transform([&](Utils::Coordinate robot) {
@@ -257,28 +268,21 @@ using NeighborStates = std::inplace_vector<State, 4>;
 
   auto start = State{};
   auto goal  = State{};
-  for (const auto [index, maze] : std::views::enumerate(mazes)) {
-    start.positions[static_cast<std::size_t>(index)] = maze.start;
-    goal.positions[static_cast<std::size_t>(index)]  = maze.goal;
+  for (auto&& [start_pos, goal_pos, maze] :
+       std::views::zip(start.positions, goal.positions, mazes)) {
+    start_pos = maze.start;
+    goal_pos  = maze.goal;
   }
 
-  auto pair_tables = std::vector<PairTable>{};
-  for (const auto first : std::views::iota(0UZ, mazes.size())) {
-    for (const auto second : std::views::iota(first + 1, mazes.size())) {
-      if (mazes[first].size() * mazes[second].size() <= MAX_PAIR_STATES) {
-        pair_tables.push_back(
-            build_pair_table(first, second, mazes[first], mazes[second]));
-      }
-    }
-  }
+  const auto pair_tables = build_pair_tables(mazes);
 
   const auto adjacent = [&](const State& state) -> NeighborStates {
     auto neighbors = NeighborStates{};
-    for (const auto direction : std::views::iota(0UZ, 4UZ)) {
+    for (const auto direction : std::views::indices(DIRECTIONS)) {
       auto next = state;
-      for (const auto robot : std::views::iota(0UZ, mazes.size())) {
-        next.positions[robot] =
-            mazes[robot].step[state.positions[robot]][direction];
+      for (auto&& [next_pos, current_pos, maze] :
+           std::views::zip(next.positions, state.positions, mazes)) {
+        next_pos = maze.step[current_pos][direction];
       }
       if (next != state) neighbors.push_back(next);
     }
@@ -290,18 +294,20 @@ using NeighborStates = std::inplace_vector<State, 4>;
   const auto heuristic =
       [&](const State& state) -> std::optional<std::int64_t> {
     const auto robot_distances =
-        std::views::iota(0UZ, mazes.size())  //
-        | std::views::transform([&](std::size_t robot) {
-            return mazes[robot].distance_to_goal[state.positions[robot]];
-          });
+        std::views::zip(mazes, state.positions)  //
+        | std::views::transform(
+              Utils::uncurry([](const Maze& maze, std::uint16_t position) {
+                return maze.distance_to_goal[position];
+              }));
     const auto pair_distances =
         pair_tables  //
         | std::views::transform(
               [&](const PairTable& table) { return table.distance(state); });
-    const auto distances = std::views::concat(robot_distances, pair_distances);
 
-    if (std::ranges::contains(distances, UNREACHABLE)) return std::nullopt;
-    return std::ranges::max(distances);
+    const auto max_distance =
+        std::ranges::max(std::views::concat(robot_distances, pair_distances));
+    if (max_distance == UNREACHABLE) return std::nullopt;
+    return max_distance;
   };
 
   return Utils::astar(start, goal, adjacent, heuristic).value();

@@ -21,17 +21,21 @@ template <std::ranges::input_range RANGE>
   return sum<std::ranges::range_value_t<RANGE>>(std::forward<RANGE>(range));
 }
 
+template <typename TOTAL, std::ranges::input_range RANGE>
+[[nodiscard]] constexpr auto product(RANGE&& range) {
+  return std::ranges::fold_left(std::forward<RANGE>(range), TOTAL{1},
+                                std::multiplies{});
+}
+
 template <std::ranges::input_range RANGE>
 [[nodiscard]] constexpr auto product(RANGE&& range) {
-  return std::ranges::fold_left(std::forward<RANGE>(range),
-                                std::ranges::range_value_t<RANGE>{1},
-                                std::multiplies{});
+  return product<std::ranges::range_value_t<RANGE>>(std::forward<RANGE>(range));
 }
 
 template <typename FUNCTION>
 [[nodiscard]] constexpr auto uncurry(FUNCTION function) {
-  return [function_ = function](auto&& tuple) {
-    return std::apply(function_, std::forward<decltype(tuple)>(tuple));
+  return [function = std::move(function)](auto&& tuple) {
+    return std::apply(function, std::forward<decltype(tuple)>(tuple));
   };
 }
 

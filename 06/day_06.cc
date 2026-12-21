@@ -29,7 +29,7 @@ using Connections =
   auto connections = Connections{};
 
   for (const auto line : Utils::lines(input)) {
-    const auto values = Utils::numbers<std::int64_t>(line);
+    const auto values = Utils::numbers(line);
     if (values.size() < 2) {
       throw std::invalid_argument("Expected at least two numbers per line");
     }
@@ -87,14 +87,14 @@ inline constexpr auto INPUT_CALIBRATION = Calibration{
   return edge;
 }
 
-[[nodiscard]] auto find_common_unplaced(
-    const Connections& connections, std::int64_t left, std::int64_t above,
-    const std::unordered_set<std::int64_t>& placed) -> std::int64_t {
+[[nodiscard]] auto find_opposite_corner(const Connections& connections,
+                                        std::int64_t left, std::int64_t above,
+                                        std::int64_t diagonal) -> std::int64_t {
   const auto& left_neighbors  = connections.at(left);
   const auto& above_neighbors = connections.at(above);
   const auto match =
       std::ranges::find_if(left_neighbors, [&](std::int64_t node) {
-        return not placed.contains(node) and above_neighbors.contains(node);
+        return node != diagonal and above_neighbors.contains(node);
       });
   if (match == left_neighbors.end()) {
     throw std::runtime_error("Missing common grid neighbor");
@@ -117,29 +117,26 @@ inline constexpr auto INPUT_CALIBRATION = Calibration{
 
   const auto width  = static_cast<int>(top_row.size());
   const auto height = static_cast<int>(left_column.size());
-  auto grid         = Utils::Grid<std::int64_t>{width, height};
-  auto placed       = std::unordered_set<std::int64_t>{};
+  contract_assert(static_cast<std::size_t>(width) *
+                      static_cast<std::size_t>(height) ==
+                  connections.size());
+  auto grid = Utils::Grid<std::int64_t>{width, height};
 
-  for (const auto x : std::views::iota(0, width)) {
+  for (const auto x : std::views::indices(width)) {
     grid[x, 0] = top_row[static_cast<std::size_t>(x)];
-    placed.insert(grid[x, 0]);
   }
 
   for (const auto y : std::views::iota(1, height)) {
     grid[0, y] = left_column[static_cast<std::size_t>(y)];
-    placed.insert(grid[0, y]);
   }
 
   for (const auto y : std::views::iota(1, height)) {
     for (const auto x : std::views::iota(1, width)) {
-      const auto node = find_common_unplaced(connections, grid[x - 1, y],
-                                             grid[x, y - 1], placed);
-      grid[x, y]      = node;
-      placed.insert(node);
+      grid[x, y] = find_opposite_corner(connections, grid[x - 1, y],
+                                        grid[x, y - 1], grid[x - 1, y - 1]);
     }
   }
 
-  contract_assert(placed.size() == connections.size());
   return grid;
 }
 
@@ -156,8 +153,7 @@ struct Orientation {
   [[nodiscard]] constexpr auto apply(Utils::Coordinate delta) const
       -> Utils::Coordinate {
     if (mirrored) delta.x = -delta.x;
-    for ([[maybe_unused]] const auto turn :
-         std::views::iota(0, quarter_turns)) {
+    for (const auto _ : std::views::indices(quarter_turns)) {
       delta = delta.rotated_clockwise();
     }
     return delta;
@@ -179,7 +175,7 @@ struct Orientation {
 
   const auto orientations =
       std::views::cartesian_product(std::array{false, true},
-                                    std::views::iota(0, 4))  //
+                                    std::views::indices(4))  //
       | std::views::transform(to_orientation);
   const auto match = std::ranges::find_if(orientations, maps_onto_calibration);
   if (match == orientations.end()) {
@@ -240,7 +236,7 @@ constexpr char INPUT[] = {
 
 [[=test]] void input() {
   expect_eq(part1(INPUT), 551);
-  expect_eq(part2(INPUT), (Utils::Coordinate{41,53}));
+  expect_eq(part2(INPUT), (Utils::Coordinate{41, 53}));
 }
 #endif
 

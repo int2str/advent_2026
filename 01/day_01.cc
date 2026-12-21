@@ -10,7 +10,6 @@
 #include <ranges>
 #include <span>
 #include <string_view>
-#include <utility>
 #include <vector>
 
 #include "testrunner/testrunner.hh"  // IWYU pragma: keep
@@ -49,11 +48,21 @@ struct Container {
                         | std::views::transform(&Container::id));
 }
 
+struct Answers {
+  std::int64_t part1{};
+  std::int64_t part2{};
+
+  [[nodiscard]] constexpr auto operator==(const Answers&) const
+      -> bool = default;
+};
+
 [[nodiscard]] constexpr auto find_most_and_least_used(std::string_view input)
-    -> std::pair<std::int64_t, std::int64_t> {
+    -> Answers {
   const auto id_counts = count_ids(input);
-  return {product_of_top3_ids(id_counts, std::ranges::greater{}),
-          product_of_top3_ids(id_counts, std::ranges::less{})};
+  return {
+      .part1 = product_of_top3_ids(id_counts, std::ranges::greater{}),
+      .part2 = product_of_top3_ids(id_counts, std::ranges::less{}),
+  };
 }
 
 }  // namespace Day01
@@ -69,7 +78,7 @@ constexpr char SAMPLE[] = {
     '\0'};
 
 static_assert(find_most_and_least_used(SAMPLE) ==
-              std::pair<std::int64_t, std::int64_t>{186276, 193050});
+              Answers{.part1 = 186276, .part2 = 193050});
 
 [[=test]] void sample() {
   const auto [part1, part2] = find_most_and_least_used(SAMPLE);

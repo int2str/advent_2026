@@ -22,12 +22,12 @@ namespace Day04 {
 // accepts any color.
 [[nodiscard]] constexpr auto reproducible(std::string_view barcode,
                                           std::size_t period) -> bool {
-  auto forced = std::vector<char>(period, '\0');
+  auto forced = std::vector<char>(period, '?');
 
   for (const auto [index, color] : std::views::enumerate(barcode)) {
     if (color == '?') continue;
     auto& slot = forced[index % period];
-    if (slot != '\0' and slot != color) return false;
+    if (slot != '?' and slot != color) return false;
     slot = color;
   }
 
@@ -35,10 +35,10 @@ namespace Day04 {
 }
 
 [[nodiscard]] constexpr auto shortest_instructions(std::string_view barcode)
-    -> std::size_t {
-  return *std::ranges::find_if(
-      std::views::iota(1uz),
-      [barcode](std::size_t period) { return reproducible(barcode, period); });
+    -> std::int64_t {
+  return static_cast<std::int64_t>(*std::ranges::find_if(
+      std::views::iota(1UZ),
+      [barcode](std::size_t period) { return reproducible(barcode, period); }));
 }
 
 [[nodiscard]] constexpr auto part1(std::string_view input) -> std::int64_t {

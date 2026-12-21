@@ -107,8 +107,8 @@ class Grid {
 
   // Row by row, left to right
   [[nodiscard]] constexpr auto coordinates() const {
-    return std::views::cartesian_product(std::views::iota(0, height_),
-                                         std::views::iota(0, width_))  //
+    return std::views::cartesian_product(std::views::indices(height_),
+                                         std::views::indices(width_))  //
            | std::views::transform([](auto row_column) {
                const auto [y, x] = row_column;
                return Coordinate{x, y};

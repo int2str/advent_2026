@@ -14,6 +14,7 @@
 #include <unordered_map>
 #include <unordered_set>
 #include <utility>
+#include <variant>
 #include <vector>
 
 #include "testrunner/testrunner.hh"
@@ -25,6 +26,7 @@
 #include "utils/grid.hh"
 #include "utils/hash.hh"
 #include "utils/input.hh"
+#include "utils/overloaded.hh"
 
 using namespace std::literals;
 
@@ -49,6 +51,16 @@ static_assert(Utils::sum<std::int64_t>(std::vector{
 static_assert(std::same_as<decltype(Utils::sum<std::int64_t>(std::vector{1})),
                            std::int64_t>);
 static_assert(Utils::product(std::vector{2, 3, 4}) == 24);
+static_assert(Utils::product<std::int64_t>(std::vector{100'000, 100'000}) ==
+              10'000'000'000);
+static_assert(
+    std::same_as<decltype(Utils::product<std::int64_t>(std::vector{1})),
+                 std::int64_t>);
+static_assert(
+    std::variant<int, std::string_view>{"abc"sv}.visit(Utils::Overloaded{
+        [](int value) { return value; },
+        [](std::string_view text) { return static_cast<int>(text.size()); },
+    }) == 3);
 
 static_assert(Utils::Coordinate{1, 2} + Utils::Direction::UP ==
               Utils::Coordinate{1, 1});

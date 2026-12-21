@@ -84,7 +84,8 @@ struct Parameters {
                                            std::size_t adjustment = 0)
     -> std::string {
   const auto parameters = parse_parameters(input);
-  const auto start      = parameters.start + adjustment - 1;
+  contract_assert(parameters.start + adjustment >= 1);
+  const auto start = parameters.start + adjustment - 1;
   return std::views::iota(start, start + parameters.length)  //
          | std::views::transform([&](std::size_t index) {
              return character_at(parameters.seed, index);

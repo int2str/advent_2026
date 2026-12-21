@@ -38,20 +38,20 @@ concept EdgeFor =
     (is_weighted_edge<std::remove_cvref_t<EDGE>> and
      std::same_as<typename std::remove_cvref_t<EDGE>::NodeType, NODE>);
 
-template <typename EDGE, typename NODE>
+template <typename EDGE>
 struct EdgeDistance {
   using Type = std::int64_t;
 };
 
 template <typename NODE, typename DISTANCE>
-struct EdgeDistance<WeightedEdge<NODE, DISTANCE>, NODE> {
+struct EdgeDistance<WeightedEdge<NODE, DISTANCE>> {
   using Type = DISTANCE;
 };
 
-template <typename NODE, typename HASH>
+template <typename NODE>
 concept HashableNode =
     std::equality_comparable<NODE> and std::copy_constructible<NODE> and
-    requires(const HASH& hash, const NODE& node) {
+    requires(const std::hash<NODE>& hash, const NODE& node) {
       { hash(node) } -> std::convertible_to<std::size_t>;
     };
 
@@ -66,8 +66,7 @@ concept AdjacencyFunction =
 template <typename ADJACENT, typename NODE>
 using DistanceOf =
     typename EdgeDistance<std::remove_cvref_t<std::ranges::range_value_t<
-                              std::invoke_result_t<ADJACENT&, const NODE&>>>,
-                          NODE>::Type;
+        std::invoke_result_t<ADJACENT&, const NODE&>>>>::Type;
 
 template <typename EDGE>
 [[nodiscard]] constexpr auto edge_target(const EDGE& edge) -> const auto& {

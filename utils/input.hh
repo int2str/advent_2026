@@ -22,7 +22,9 @@ namespace Utils {
   while (text.starts_with('\n') or text.starts_with('\r')) {
     text.remove_prefix(1);
   }
-  while (text.ends_with('\n') or text.ends_with('\r')) text.remove_suffix(1);
+  while (text.ends_with('\n') or text.ends_with('\r')) {
+    text.remove_suffix(1);
+  }
   return text;
 }
 
@@ -56,10 +58,10 @@ namespace Utils {
 
 template <std::integral T = std::int64_t>
 [[nodiscard]] constexpr auto to_number(std::string_view chars) -> T {
-  auto value = T{};
-  const auto result =
-      std::from_chars(chars.data(), chars.data() + chars.size(), value);
-  contract_assert(result.ec == std::errc{});
+  auto value        = T{};
+  const auto* end   = chars.data() + chars.size();
+  const auto result = std::from_chars(chars.data(), end, value);
+  contract_assert(result.ec == std::errc{} and result.ptr == end);
   return value;
 }
 
@@ -77,10 +79,12 @@ template <std::integral T = std::int64_t>
   while (current != end) {
     const auto is_sign = std::signed_integral<T> and *current == '-' and
                          current + 1 != end and is_digit(current[1]) and
-                         (current == text.data() or !is_digit(current[-1]));
+                         (current == text.data() or not is_digit(current[-1]));
     if (is_sign or is_digit(*current)) {
-      auto value = T{};
-      current    = std::from_chars(current, end, value).ptr;
+      auto value           = T{};
+      const auto [ptr, ec] = std::from_chars(current, end, value);
+      contract_assert(ec == std::errc{});
+      current = ptr;
       values.push_back(value);
     } else {
       ++current;
