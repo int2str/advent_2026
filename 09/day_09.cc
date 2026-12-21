@@ -177,14 +177,15 @@ using Board = Utils::Grid<uint8_t>;
   return coordinates;
 }
 
-[[nodiscard]] constexpr auto propagate(Board* board,
+[[nodiscard]] constexpr auto propagate(Board board,
                                        std::optional<Utils::Coordinate> changed,
-                                       std::size_t total_cells) -> bool {
-  auto coordinate_queue = build_coordinate_queue(*board, changed);
+                                       std::size_t total_cells)
+    -> std::optional<Board> {
+  auto coordinate_queue = build_coordinate_queue(board, changed);
   auto newly_fixed      = std::vector<Utils::Coordinate>{};
   if (changed) newly_fixed.push_back(*changed);
 
-  auto queued = Board{board->width(), board->height()};
+  auto queued = Board{board.width(), board.height()};
   for (const auto at : coordinate_queue) queued[at] = 1;
 
   while (not coordinate_queue.empty()) {
@@ -192,26 +193,25 @@ using Board = Utils::Grid<uint8_t>;
     coordinate_queue.pop_back();
     queued[at] = 0;
 
-    const auto cell = (*board)[at];
+    const auto cell = board[at];
     if (cell == Connector::Blocked) continue;
 
     const auto allowed =
-        static_cast<uint8_t>(cell & allowed_connectors(*board, at));
-    if (std::popcount(allowed) < 2) return false;
+        static_cast<uint8_t>(cell & allowed_connectors(board, at));
+    if (std::popcount(allowed) < 2) return std::nullopt;
 
-    const auto forced       = forced_connectors(*board, at);
+    const auto forced       = forced_connectors(board, at);
     const auto forced_count = std::popcount(forced);
-    if (forced_count > 2 or (allowed & forced) != forced) return false;
+    if (forced_count > 2 or (allowed & forced) != forced) return std::nullopt;
 
     const auto updated = forced_count == 2 ? forced : allowed;
     if (updated != cell) {
-      (*board)[at] = updated;
+      board[at] = updated;
       if (is_fixed(updated)) newly_fixed.push_back(at);
       for (const auto& dir : DIRECTIONS) {
         const auto neighbor = at + dir.offset;
-        if (board->contains(neighbor) and
-            (*board)[neighbor] != Connector::Blocked and
-            queued[neighbor] == 0) {
+        if (board.contains(neighbor) and
+            board[neighbor] != Connector::Blocked and queued[neighbor] == 0) {
           queued[neighbor] = 1;
           coordinate_queue.push_back(neighbor);
         }
@@ -219,9 +219,17 @@ using Board = Utils::Grid<uint8_t>;
     }
   }
 
-  return std::ranges::none_of(newly_fixed, [&](Utils::Coordinate at) {
-    return is_premature_loop(*board, at, total_cells);
-  });
+  const auto closes_loop_early = [&](Utils::Coordinate at) {
+    return is_premature_loop(board, at, total_cells);
+  };
+  if (std::ranges::any_of(newly_fixed, closes_loop_early)) return std::nullopt;
+  return board;
+}
+
+[[nodiscard]] constexpr auto with_cell(Board board, Utils::Coordinate at,
+                                       uint8_t cell) -> Board {
+  board[at] = cell;
+  return board;
 }
 
 [[nodiscard]] constexpr auto collapse(const Board& board,
@@ -245,10 +253,10 @@ using Board = Utils::Grid<uint8_t>;
   if (not best) return board;
 
   for (const auto shape : best_options) {
-    auto next   = board;
-    next[*best] = shape;
-    if (not propagate(&next, *best, total_cells)) continue;
-    if (auto solved = collapse(next, total_cells)) return solved;
+    const auto propagated =
+        propagate(with_cell(board, *best, shape), *best, total_cells);
+    if (not propagated) continue;
+    if (auto solved = collapse(*propagated, total_cells)) return solved;
   }
 
   return std::nullopt;
@@ -263,12 +271,10 @@ using Board = Utils::Grid<uint8_t>;
 }
 
 [[nodiscard]] constexpr auto initial_board(std::string_view input) -> Board {
-  auto board             = Board::from(input, from_char);
-  const auto total_cells = count_traces(board);
-  if (not propagate(&board, std::nullopt, total_cells)) {
-    throw std::runtime_error("Initial propagation failed");
-  }
-  return board;
+  const auto board      = Board::from(input, from_char);
+  const auto propagated = propagate(board, std::nullopt, count_traces(board));
+  if (not propagated) throw std::runtime_error("Initial propagation failed");
+  return *propagated;
 }
 
 [[nodiscard]] constexpr auto part1(std::string_view input) -> std::int64_t {
