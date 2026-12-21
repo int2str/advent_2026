@@ -3,16 +3,14 @@
 // https://adventofcode.com/2026/day/5
 //
 
+#include <bitset>
 #include <cstddef>
 #include <cstdint>
-#include <functional>
-#include <optional>
+#include <format>
+#include <limits>
 #include <ranges>
 #include <stdexcept>
 #include <string_view>
-#include <tuple>
-#include <unordered_map>
-#include <unordered_set>
 #include <utility>
 #include <vector>
 
@@ -35,9 +33,6 @@ struct Button {
   OpCode opcode;
   uint8_t a{};
   uint8_t b{};
-
-  [[nodiscard]] constexpr auto operator==(const Button&) const
-      -> bool = default;
 };
 
 [[nodiscard]] constexpr auto replace_digits(uint64_t value, uint8_t find,
@@ -166,68 +161,49 @@ struct Button {
   return buttons;
 }
 
-using Transition = std::tuple<uint64_t, Button>;
+constexpr auto MAX_VALUE = std::size_t{10'000};
+constexpr auto UNLIMITED = std::numeric_limits<std::size_t>::max();
 
-struct TransitionHash {
-  [[nodiscard]] constexpr auto operator()(
-      const Transition& transition) const noexcept -> std::size_t {
-    const auto& [value, button] = transition;
-    const auto hash_value       = std::hash<uint64_t>{}(value);
-    const auto packed_button =
-        (static_cast<std::size_t>(button.opcode) << 16U) |
-        (static_cast<std::size_t>(button.a) << 8U) |
-        static_cast<std::size_t>(button.b);
-    return hash_value ^ (packed_button + 0x9e3779b97f4a7c15UZ +
-                         (hash_value << 6U) + (hash_value >> 2U));
-  }
-};
+[[nodiscard]] constexpr auto reachable_values(
+    const std::vector<Button>& buttons, std::size_t max_presses)
+    -> std::bitset<MAX_VALUE> {
+  auto reached  = std::bitset<MAX_VALUE>{};
+  auto frontier = std::vector<uint64_t>{0};
+  reached.set(0);
 
-constexpr auto MAX_VALUE = uint64_t{10000};
-
-void explore(
-    const std::vector<Button>& buttons, uint64_t value, std::size_t depth,
-    std::optional<std::size_t> max_depth, std::unordered_set<uint64_t>& states,
-    std::unordered_map<Transition, std::size_t, TransitionHash>& seen) {
-  if (value >= MAX_VALUE) return;
-  const auto is_new = states.insert(value).second;
-  if (not is_new and not max_depth) return;
-  if (max_depth and depth == *max_depth) return;
-
-  const auto effective_depth = max_depth ? depth : std::size_t{0};
-
-  for (const auto& button : buttons) {
-    const auto key              = Transition{value, button};
-    const auto [iter, inserted] = seen.try_emplace(key, effective_depth);
-    if (not inserted and iter->second <= effective_depth) continue;
-
-    const auto next_value = press(button, value);
-    if (next_value >= MAX_VALUE) {
-      iter->second = 0;
-      continue;
+  for (auto presses = 0UZ; presses < max_presses and not frontier.empty();
+       ++presses) {
+    auto next_frontier = std::vector<uint64_t>{};
+    for (const auto [value, button] :
+         std::views::cartesian_product(frontier, buttons)) {
+      const auto pressed = press(button, value);
+      if (pressed < MAX_VALUE and not reached.test(pressed)) {
+        reached.set(pressed);
+        next_frontier.push_back(pressed);
+      }
     }
-
-    iter->second = effective_depth;
-    explore(buttons, next_value, depth + 1, max_depth, states, seen);
+    frontier = std::move(next_frontier);
   }
+
+  return reached;
 }
 
-[[nodiscard]] auto solve(std::string_view input,
-                         std::optional<std::size_t> max_depth) -> std::int64_t {
-  const auto buttons = parse(input);
-  auto states        = std::unordered_set<uint64_t>{};
-  auto seen = std::unordered_map<Transition, std::size_t, TransitionHash>{};
-
-  explore(buttons, 0, 0, max_depth, states, seen);
-
-  return static_cast<std::int64_t>(Utils::sum(states));
+[[nodiscard]] constexpr auto solve(std::string_view input,
+                                   std::size_t max_presses) -> std::int64_t {
+  const auto reached    = reachable_values(parse(input), max_presses);
+  const auto is_reached = [&](std::size_t value) {
+    return reached.test(value);
+  };
+  return static_cast<std::int64_t>(Utils::sum(std::views::iota(0UZ, MAX_VALUE) |
+                                              std::views::filter(is_reached)));
 }
 
-[[nodiscard]] auto part1(std::string_view input) -> std::int64_t {
+[[nodiscard]] constexpr auto part1(std::string_view input) -> std::int64_t {
   return solve(input, 3);
 }
 
-[[nodiscard]] auto part2(std::string_view input) -> std::int64_t {
-  return solve(input, std::nullopt);
+[[nodiscard]] constexpr auto part2(std::string_view input) -> std::int64_t {
+  return solve(input, UNLIMITED);
 }
 
 }  // namespace Day05
@@ -239,6 +215,8 @@ using namespace testrunner;
 // clang-format off
 
 constexpr char SAMPLE[] = { "[9] [*9] [/2] [1->9] [oct] [bksp]" };
+
+static_assert(part1(SAMPLE) == 4268);
 
 [[=test]] void sample() {
   expect_eq(part1(SAMPLE), 4268);
