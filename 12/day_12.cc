@@ -116,8 +116,8 @@ struct PortalNode {
 
 template <>
 struct std::hash<Day12::PortalNode> {
-  [[nodiscard]] constexpr auto operator()(
-      const Day12::PortalNode& node) const noexcept -> std::size_t {
+  [[nodiscard]] auto operator()(const Day12::PortalNode& node) const noexcept
+      -> std::size_t {
     return Utils::hashValues(node.coordinate, node.side);
   }
 };

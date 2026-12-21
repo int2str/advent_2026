@@ -43,8 +43,8 @@ struct State {
 
 template <>
 struct std::hash<Day10::State> {
-  [[nodiscard]] constexpr auto operator()(
-      const Day10::State& state) const noexcept -> std::size_t {
+  [[nodiscard]] auto operator()(const Day10::State& state) const noexcept
+      -> std::size_t {
     return std::ranges::fold_left(state.positions, std::size_t{},
                                   Utils::hashCombine);
   }

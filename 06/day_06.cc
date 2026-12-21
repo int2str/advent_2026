@@ -22,8 +22,7 @@ namespace Day06 {
 
 using Connections = std::unordered_map<int64_t, std::unordered_set<int64_t>>;
 
-[[nodiscard]] constexpr auto parse_connections(std::string_view input)
-    -> Connections {
+[[nodiscard]] auto parse_connections(std::string_view input) -> Connections {
   auto connections = std::unordered_map<int64_t, std::unordered_set<int64_t>>{};
 
   for (const auto line : Utils::lines(input)) {
@@ -42,7 +41,7 @@ using Connections = std::unordered_map<int64_t, std::unordered_set<int64_t>>;
   return connections;
 }
 
-[[nodiscard]] constexpr auto find_corners(const Connections& connections)
+[[nodiscard]] auto find_corners(const Connections& connections)
     -> std::vector<int64_t> {
   const auto two_connections = [](const auto& entry) {
     return entry.second.size() == 2;
@@ -67,9 +66,8 @@ inline constexpr auto INPUT_CALIBRATION = Calibration{
 
 // This heavily relies on the fact that the grid we're building is a rectangle
 // and is fully connected (not sparse).
-[[nodiscard]] constexpr auto trace_edge(const Connections& connections,
-                                        std::int64_t corner,
-                                        std::int64_t first_step)
+[[nodiscard]] auto trace_edge(const Connections& connections,
+                              std::int64_t corner, std::int64_t first_step)
     -> std::vector<std::int64_t> {
   auto edge = std::vector<std::int64_t>{corner, first_step};
   while (connections.at(edge.back()).size() != 2) {
@@ -86,7 +84,7 @@ inline constexpr auto INPUT_CALIBRATION = Calibration{
   return edge;
 }
 
-[[nodiscard]] constexpr auto find_common_unplaced(
+[[nodiscard]] auto find_common_unplaced(
     const Connections& connections, std::int64_t left, std::int64_t above,
     const std::unordered_set<std::int64_t>& placed) -> std::int64_t {
   const auto& left_neighbors  = connections.at(left);
@@ -101,7 +99,7 @@ inline constexpr auto INPUT_CALIBRATION = Calibration{
   return *match;
 }
 
-[[nodiscard]] constexpr auto build_grid(const Connections& connections)
+[[nodiscard]] auto build_grid(const Connections& connections)
     -> Utils::Grid<std::int64_t> {
   const auto corners = find_corners(connections);
   if (corners.empty()) {
@@ -142,7 +140,7 @@ inline constexpr auto INPUT_CALIBRATION = Calibration{
   return grid;
 }
 
-[[nodiscard]] constexpr auto part1(std::string_view input) -> std::int64_t {
+[[nodiscard]] auto part1(std::string_view input) -> std::int64_t {
   const auto grid = build_grid(parse_connections(input));
   contract_assert(grid.width() % 2 == 1 and grid.height() % 2 == 1);
   return grid[grid.width() / 2, grid.height() / 2];
@@ -177,10 +175,9 @@ inline constexpr auto INPUT_CALIBRATION = Calibration{
   return *match;
 }
 
-[[nodiscard]] constexpr auto part2(std::string_view input,
-                                   Calibration calibration = INPUT_CALIBRATION,
-                                   std::int64_t target     = 2026)
-    -> Utils::Coordinate {
+[[nodiscard]] auto part2(std::string_view input,
+                         Calibration calibration = INPUT_CALIBRATION,
+                         std::int64_t target     = 2026) -> Utils::Coordinate {
   const auto connections = parse_connections(input);
   const auto grid        = build_grid(connections);
 

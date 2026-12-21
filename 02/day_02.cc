@@ -3,10 +3,10 @@
 // https://adventofcode.com/2026/day/2
 //
 
+#include <array>
 #include <cstdint>
 #include <ranges>
 #include <string_view>
-#include <unordered_map>
 
 #include "testrunner/testrunner.hh"  // IWYU pragma: keep
 #include "utils/algorithm.hh"
@@ -25,9 +25,11 @@ constexpr auto START_COLOR = 'r';
   return static_cast<uint8_t>(COLOR_ORDER.find(color));
 };
 
+using ColorCounts = std::array<std::int64_t, COLORS>;
+
 [[nodiscard]] constexpr auto color_counts(std::string_view input)
-    -> std::unordered_map<uint8_t, std::int64_t> {
-  auto counts = std::unordered_map<uint8_t, std::int64_t>{};
+    -> ColorCounts {
+  auto counts = ColorCounts{};
   for (const auto color : input                               //
                               | std::views::filter(is_color)  //
                               | std::views::transform(color_index)) {
@@ -52,10 +54,10 @@ constexpr auto START_COLOR = 'r';
 [[nodiscard]] constexpr auto part2(std::string_view input) -> std::int64_t {
   const auto counts = color_counts(input);
 
-  const auto present = [&](uint8_t color) { return counts.contains(color); };
+  const auto present = [&](uint8_t color) { return counts[color] > 0; };
 
   const auto cost = [&](uint8_t from, uint8_t to) {
-    return distance(from, to) + (COLORS * (counts.at(to) - 1));
+    return distance(from, to) + (COLORS * (counts[to] - 1));
   };
 
   // This assumption makes the code simpler ...
@@ -77,6 +79,8 @@ using namespace testrunner;
 
 // clang-format does not understand C++26 annotations yet.
 // clang-format off
+
+static_assert(part1("obbvb") == 16 and part2("groovyyoyo") == 55);
 
 [[=test]] void sample() {
   expect_eq(part1("obbvb"), 16);
