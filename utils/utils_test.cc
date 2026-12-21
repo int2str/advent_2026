@@ -59,8 +59,15 @@ static_assert(Utils::Grid<>::from("ab\ncd\n").find('c') ==
 static_assert(not Utils::Grid<>::from("ab\ncd\n").find('z').has_value());
 static_assert(Utils::Grid<>::from("ab\naa\n").findAll('a') ==
               std::vector<Utils::Coordinate>{{0, 0}, {0, 1}, {1, 1}});
+static_assert(Utils::Grid<>::from("ab\ncd\n").get({1, 0}, '#') == 'b');
 static_assert(Utils::Grid<>::from("ab\ncd\n").get({5, 5}, '#') == '#');
 static_assert(Utils::Grid<>::from("ab\ncd\n")[1, 0] == 'b');
+static_assert((Utils::Grid<>::from("#.\n..\n").walkableNeighbors({1, 1}, '#') |
+               std::ranges::to<std::vector>()) ==
+              std::vector<Utils::Coordinate>{{1, 0}, {0, 1}});
+static_assert((Utils::Grid<>::from("#.\n..\n").walkableNeighbors({0, 1}, '#') |
+               std::ranges::to<std::vector>()) ==
+              std::vector<Utils::Coordinate>{{1, 1}});
 
 // ... and the parts that are not are tested at runtime.
 
@@ -176,9 +183,7 @@ using namespace testrunner;
                                  ".###.\n"
                                  "....E\n");
   const auto walkable = [&](Coordinate at) {
-    return at.neighbors4() |
-           std::views::filter(
-               [&](Coordinate next) { return grid.get(next, '#') != '#'; });
+    return grid.walkableNeighbors(at, '#');
   };
   expect_eq(dijkstra(*grid.find('S'), *grid.find('E'), walkable),
             std::optional<std::int64_t>{7});
@@ -220,9 +225,7 @@ using namespace testrunner;
   const auto start = *grid.find('S');
   const auto goal  = *grid.find('E');
   const auto walkable = [&](Coordinate at) {
-    return at.neighbors4() |
-           std::views::filter(
-               [&](Coordinate next) { return grid.get(next, '#') != '#'; });
+    return grid.walkableNeighbors(at, '#');
   };
   const auto manhattan = [&](Coordinate at) {
     return at.manhattanDistance(goal);

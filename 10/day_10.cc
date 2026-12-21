@@ -92,10 +92,7 @@ using NeighborStates = std::inplace_vector<State, 4>;
 [[nodiscard]] auto minimum_moves(const Utils::Grid<char>& grid)
     -> std::int64_t {
   const auto walkable = [&](Utils::Coordinate at) {
-    return at.neighbors4()  //
-           | std::views::filter([&](Utils::Coordinate next) {
-               return grid.get(next, '#') != '#';
-             });
+    return grid.walkableNeighbors(at, '#');
   };
   const auto is_shelter = [&](Utils::Coordinate at) { return grid[at] == 'S'; };
 
@@ -117,8 +114,7 @@ using NeighborStates = std::inplace_vector<State, 4>;
   for (auto index = std::size_t{}; index < cells.size(); ++index) {
     const auto at = cells[index];
     if (grid[at] == 'S') goal = static_cast<std::uint16_t>(index);
-    for (const auto next : at.neighbors4()) {
-      if (grid.get(next, '#') == '#') continue;
+    for (const auto next : grid.walkableNeighbors(at, '#')) {
       if (coord_to_id
               .try_emplace(next, static_cast<std::uint16_t>(cells.size()))
               .second) {

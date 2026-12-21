@@ -86,7 +86,7 @@ Need a second example? Add `sample2.txt` and a second `#embed` block.
 | `utils/input.hh`       | `lines`, `blocks`, `split`, `numbers`, `toNumber`, `trimmed`, `stream` |
 | `utils/algorithm.hh`   | `sum`, `product`                                             |
 | `utils/coordinate.hh`  | `Coordinate`, `Direction::{UP,RIGHT,DOWN,LEFT,ALL}`, hash, formatter |
-| `utils/grid.hh`        | `Grid<T>::from(text[, convert])`, checked `get`, `find`, formatter |
+| `utils/grid.hh`        | `Grid<T>::from(text[, convert])`, checked `get`, `find`, `walkableNeighbors`, formatter |
 | `utils/hash.hh`        | `hashCombine(seed, value)` (folds), `hashValues(values...)`  |
 | `utils/dijkstra.hh`    | `dijkstra(start[, target\|goal], adjacent)`, `WeightedEdge`, `DijkstraResult` |
 

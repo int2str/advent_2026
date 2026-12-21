@@ -29,8 +29,10 @@ class Grid {
   int height_{};
   std::vector<T> cells_{};
 
+  // Same as contains(at): GCC 16 rejects member calls in this precondition
+  // during constant evaluation when index() is reached through get().
   [[nodiscard]] constexpr auto index(Coordinate at) const -> std::size_t
-      pre(contains(at)) {
+      pre(at.x >= 0 and at.x < width_ and at.y >= 0 and at.y < height_) {
     return (static_cast<std::size_t>(at.y) * static_cast<std::size_t>(width_)) +
            static_cast<std::size_t>(at.x);
   }
@@ -91,6 +93,15 @@ class Grid {
   // Any coordinate; `outside` for coordinates beyond the edge
   [[nodiscard]] constexpr auto get(Coordinate at, T outside = T{}) const -> T {
     return contains(at) ? (*this)[at] : outside;
+  }
+
+  // Up, right, down, left; skipping cells beyond the edge and `wall` cells
+  [[nodiscard]] constexpr auto walkableNeighbors(Coordinate at,
+                                                 const T& wall) const {
+    return at.neighbors4()  //
+           | std::views::filter([this, wall](Coordinate next) {
+               return get(next, wall) != wall;
+             });
   }
 
   // Row by row, left to right

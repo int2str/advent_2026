@@ -176,10 +176,7 @@ using PortalEdges = std::inplace_vector<PortalEdge, 4>;
     -> PortalDistances {
   const auto& grid    = room.mundane;
   const auto walkable = [&](Utils::Coordinate position) {
-    return position.neighbors4()  //
-           | std::views::filter([&](Utils::Coordinate next) {
-               return grid.get(next, '#') != '#';
-             });
+    return grid.walkableNeighbors(position, '#');
   };
 
   auto distances = PortalDistances{};
