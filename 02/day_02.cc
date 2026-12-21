@@ -14,16 +14,16 @@
 namespace Day02 {
 
 constexpr auto COLOR_ORDER = std::string_view{"roygbv"};
-constexpr auto COLORS      = static_cast<uint8_t>(COLOR_ORDER.size());
+constexpr auto COLORS      = static_cast<std::uint8_t>(COLOR_ORDER.size());
 constexpr auto START_COLOR = 'r';
 
 [[nodiscard]] constexpr auto is_color(char color) -> bool {
   return COLOR_ORDER.contains(color);
-};
+}
 
-[[nodiscard]] constexpr auto color_index(char color) -> uint8_t {
-  return static_cast<uint8_t>(COLOR_ORDER.find(color));
-};
+[[nodiscard]] constexpr auto color_index(char color) -> std::uint8_t {
+  return static_cast<std::uint8_t>(COLOR_ORDER.find(color));
+}
 
 using ColorCounts = std::array<std::int64_t, COLORS>;
 
@@ -38,7 +38,8 @@ using ColorCounts = std::array<std::int64_t, COLORS>;
   return counts;
 }
 
-[[nodiscard]] constexpr auto distance(uint8_t from, uint8_t to) -> uint8_t {
+[[nodiscard]] constexpr auto distance(std::uint8_t from, std::uint8_t to)
+    -> std::uint8_t {
   if (to <= from) to += COLORS;
   return to - from;
 }
@@ -54,20 +55,20 @@ using ColorCounts = std::array<std::int64_t, COLORS>;
 [[nodiscard]] constexpr auto part2(std::string_view input) -> std::int64_t {
   const auto counts = color_counts(input);
 
-  const auto present = [&](uint8_t color) { return counts[color] > 0; };
+  const auto present = [&](std::uint8_t color) { return counts[color] > 0; };
 
-  const auto cost = [&](uint8_t from, uint8_t to) {
+  const auto cost = [&](std::uint8_t from, std::uint8_t to) {
     return distance(from, to) + (COLORS * (counts[to] - 1));
   };
 
   // This assumption makes the code simpler ...
   static_assert(color_index(START_COLOR) == 0);
   const auto backwards_from_start = std::views::concat(
-      std::views::single(uint8_t{0}),
-      std::views::iota(uint8_t{1}, COLORS) | std::views::reverse);
+      std::views::single(std::uint8_t{0}),
+      std::views::iota(std::uint8_t{1}, COLORS) | std::views::reverse);
 
   return Utils::sum(
-      std::views::concat(std::views::single(uint8_t{0}),
+      std::views::concat(std::views::single(std::uint8_t{0}),
                          backwards_from_start | std::views::filter(present))  //
       | std::views::pairwise_transform(cost));
 }

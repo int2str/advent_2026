@@ -20,7 +20,7 @@
 
 namespace Day05 {
 
-enum class OpCode : uint8_t {
+enum class OpCode : std::uint8_t {
   Append,
   Multiply,
   Divide,
@@ -31,14 +31,16 @@ enum class OpCode : uint8_t {
 
 struct Button {
   OpCode opcode;
-  uint8_t a{};
-  uint8_t b{};
+  std::uint8_t a{};
+  std::uint8_t b{};
 };
 
-[[nodiscard]] constexpr auto replace_digits(uint64_t value, uint8_t find,
-                                            uint8_t replace) -> uint64_t {
-  auto new_value = uint64_t{};
-  auto decade    = uint64_t{1};
+[[nodiscard]] constexpr auto replace_digits(std::uint64_t value,
+                                            std::uint8_t find,
+                                            std::uint8_t replace)
+    -> std::uint64_t {
+  auto new_value = std::uint64_t{};
+  auto decade    = std::uint64_t{1};
 
   do {
     auto digit = value % 10;
@@ -53,9 +55,9 @@ struct Button {
   return new_value;
 }
 
-[[nodiscard]] constexpr auto octal(uint64_t value) -> uint64_t {
-  auto new_value = uint64_t{};
-  auto decade    = uint64_t{1};
+[[nodiscard]] constexpr auto octal(std::uint64_t value) -> std::uint64_t {
+  auto new_value = std::uint64_t{};
+  auto decade    = std::uint64_t{1};
 
   while (value != 0) {
     new_value += (value % 8) * decade;
@@ -67,14 +69,15 @@ struct Button {
   return new_value;
 }
 
-[[nodiscard]] constexpr auto press(Button button, uint64_t value) -> uint64_t {
+[[nodiscard]] constexpr auto press(Button button, std::uint64_t value)
+    -> std::uint64_t {
   switch (button.opcode) {
     case OpCode::Append:
-      return (value * 10) + static_cast<uint64_t>(button.a);
+      return (value * 10) + static_cast<std::uint64_t>(button.a);
     case OpCode::Multiply:
-      return value * static_cast<uint64_t>(button.a);
+      return value * static_cast<std::uint64_t>(button.a);
     case OpCode::Divide:
-      return value / static_cast<uint64_t>(button.a);
+      return value / static_cast<std::uint64_t>(button.a);
     case OpCode::Replace:
       return replace_digits(value, button.a, button.b);
     case OpCode::Octal:
@@ -109,16 +112,18 @@ struct Button {
 
     if (inner.length() == 1  //
         and is_digit(inner.front())) {
-      buttons.push_back(Button{.opcode = OpCode::Append,
-                               .a = static_cast<uint8_t>(inner.front() - '0')});
+      buttons.push_back(
+          Button{.opcode = OpCode::Append,
+                 .a      = static_cast<std::uint8_t>(inner.front() - '0')});
       continue;
     }
 
     if (inner.length() == 2       //
         and inner.front() == '*'  //
         and is_digit(inner.back())) {
-      buttons.push_back(Button{.opcode = OpCode::Multiply,
-                               .a = static_cast<uint8_t>(inner.back() - '0')});
+      buttons.push_back(
+          Button{.opcode = OpCode::Multiply,
+                 .a      = static_cast<std::uint8_t>(inner.back() - '0')});
       continue;
     }
 
@@ -129,8 +134,9 @@ struct Button {
         throw std::invalid_argument(
             std::format("Division by zero ({})", token));
       }
-      buttons.push_back(Button{.opcode = OpCode::Divide,
-                               .a = static_cast<uint8_t>(inner.back() - '0')});
+      buttons.push_back(
+          Button{.opcode = OpCode::Divide,
+                 .a      = static_cast<std::uint8_t>(inner.back() - '0')});
       continue;
     }
 
@@ -139,9 +145,10 @@ struct Button {
         and inner[1] == '-'          //
         and inner[2] == '>'          //
         and is_digit(inner.back())) {
-      buttons.push_back(Button{.opcode = OpCode::Replace,
-                               .a = static_cast<uint8_t>(inner.front() - '0'),
-                               .b = static_cast<uint8_t>(inner.back() - '0')});
+      buttons.push_back(
+          Button{.opcode = OpCode::Replace,
+                 .a      = static_cast<std::uint8_t>(inner.front() - '0'),
+                 .b      = static_cast<std::uint8_t>(inner.back() - '0')});
       continue;
     }
 
@@ -169,12 +176,12 @@ constexpr auto UNLIMITED = std::numeric_limits<std::size_t>::max();
     const std::vector<Button>& buttons, std::size_t max_presses)
     -> std::bitset<MAX_VALUE> {
   auto reached  = std::bitset<MAX_VALUE>{};
-  auto frontier = std::vector<uint64_t>{0};
+  auto frontier = std::vector<std::uint64_t>{0};
   reached.set(0);
 
   for (auto presses = 0UZ; presses < max_presses and not frontier.empty();
        ++presses) {
-    auto next_frontier = std::vector<uint64_t>{};
+    auto next_frontier = std::vector<std::uint64_t>{};
     for (const auto [value, button] :
          std::views::cartesian_product(frontier, buttons)) {
       const auto pressed = press(button, value);

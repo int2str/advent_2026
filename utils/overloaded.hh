@@ -1,13 +1,13 @@
-#ifndef OVERLOADED_HH
-#define OVERLOADED_HH
+#ifndef UTILS_OVERLOADED_HH
+#define UTILS_OVERLOADED_HH
 
 namespace Utils {
 
-template <typename... Types>
-struct overloaded : Types... {
-  using Types::operator()...;
+template <typename... TYPES>
+struct overloaded : TYPES... {
+  using TYPES::operator()...;
 };
 
 }  // namespace Utils
 
-#endif  // OVERLOADED_HH
+#endif  // UTILS_OVERLOADED_HH

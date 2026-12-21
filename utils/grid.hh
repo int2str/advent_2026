@@ -56,6 +56,7 @@ class Grid {
     auto grid       = Grid{};
     grid.height_    = static_cast<int>(rows.size());
     grid.width_     = rows.empty() ? 0 : static_cast<int>(rows.front().size());
+    // Not inline in contract_assert: GCC 16 rejects it in constant evaluation
     const auto rectangular = std::ranges::all_of(rows, [&](const auto row) {
       return static_cast<int>(row.size()) == grid.width_;
     });

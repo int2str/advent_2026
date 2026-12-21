@@ -4,6 +4,7 @@
 //
 
 #include <algorithm>
+#include <cstddef>
 #include <cstdint>
 #include <ranges>
 #include <string>
@@ -16,16 +17,16 @@
 
 namespace Day04 {
 
-// A barcode can be printed with k instructions exactly when no residue class
-// modulo k holds two different known colors; an all-'?' class accepts any
-// color.
-[[nodiscard]] constexpr auto reproducible(std::string_view barcode, size_t k)
-    -> bool {
-  auto forced = std::vector<char>(k, '\0');
+// A barcode can be printed with `period` instructions exactly when no residue
+// class modulo `period` holds two different known colors; an all-'?' class
+// accepts any color.
+[[nodiscard]] constexpr auto reproducible(std::string_view barcode,
+                                          std::size_t period) -> bool {
+  auto forced = std::vector<char>(period, '\0');
 
   for (const auto [index, color] : std::views::enumerate(barcode)) {
     if (color == '?') continue;
-    auto& slot = forced[index % k];
+    auto& slot = forced[index % period];
     if (slot != '\0' and slot != color) return false;
     slot = color;
   }
@@ -34,10 +35,10 @@ namespace Day04 {
 }
 
 [[nodiscard]] constexpr auto shortest_instructions(std::string_view barcode)
-    -> size_t {
-  return *std::ranges::find_if(std::views::iota(1uz), [barcode](size_t k) {
-    return reproducible(barcode, k);
-  });
+    -> std::size_t {
+  return *std::ranges::find_if(
+      std::views::iota(1uz),
+      [barcode](std::size_t period) { return reproducible(barcode, period); });
 }
 
 [[nodiscard]] constexpr auto part1(std::string_view input) -> std::int64_t {

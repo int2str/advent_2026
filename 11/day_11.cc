@@ -38,14 +38,14 @@ struct Below {
   }
 };
 
-struct Noop {
+struct Always {
   [[nodiscard]] constexpr auto operator()(
       std::int64_t /*unused*/) const noexcept -> bool {
     return true;
   }
 };
 
-using Condition = std::variant<Noop, Above, Below>;
+using Condition = std::variant<Always, Above, Below>;
 
 struct Add {
   std::int64_t value;
@@ -98,7 +98,7 @@ struct Rule {
   }();
 
   const auto condition = [&]() -> Condition {
-    if (tokens.size() == 5) return Noop{};
+    if (tokens.size() == 5) return Always{};
     const auto compare = Utils::to_number(tokens[8]);
     if (tokens[7] == "<") return Below{compare};
     if (tokens[7] == ">") return Above{compare};
@@ -145,7 +145,7 @@ struct Range {
                                            const Condition& condition)
     -> std::optional<Range> {
   return condition.visit(Utils::overloaded{
-      [range](const Noop&) -> std::optional<Range> { return range; },
+      [range](const Always&) -> std::optional<Range> { return range; },
       [range](const Above& above) {
         return make_range(std::max(range.low, above.value + 1), range.high);
       },
@@ -159,7 +159,7 @@ struct Range {
                                                const Condition& condition)
     -> std::optional<Range> {
   return condition.visit(Utils::overloaded{
-      [](const Noop&) -> std::optional<Range> { return std::nullopt; },
+      [](const Always&) -> std::optional<Range> { return std::nullopt; },
       [range](const Above& above) {
         return make_range(range.low, std::min(range.high, above.value));
       },
@@ -192,7 +192,7 @@ struct Range {
 [[nodiscard]] constexpr auto invert_rule(std::vector<Range> ranges,
                                          const Rule& rule)
     -> std::vector<Range> {
-  if (std::holds_alternative<Noop>(rule.condition)) {
+  if (std::holds_alternative<Always>(rule.condition)) {
     for (auto& range : ranges) range = invert_op(range, rule.op);
     if (std::holds_alternative<Subtract>(rule.op)) {
       std::ranges::reverse(ranges);

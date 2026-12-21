@@ -23,7 +23,7 @@
 
 namespace Day09 {
 
-enum Connector : uint8_t {
+enum Connector : std::uint8_t {
   Left    = 0x01,
   Right   = 0x02,
   Up      = 0x04,
@@ -34,8 +34,8 @@ enum Connector : uint8_t {
 
 struct DirectionBit {
   Utils::Coordinate offset;
-  uint8_t bit;
-  uint8_t opposite;
+  std::uint8_t bit;
+  std::uint8_t opposite;
 };
 
 inline constexpr auto DIRECTIONS = std::array<DirectionBit, 4>{{
@@ -47,7 +47,7 @@ inline constexpr auto DIRECTIONS = std::array<DirectionBit, 4>{{
 
 struct Shape {
   char symbol;
-  uint8_t connectors;
+  std::uint8_t connectors;
   std::int64_t cost;
 };
 
@@ -60,21 +60,21 @@ inline constexpr auto SHAPES = std::array<Shape, 6>{{
     {'J', Connector::Up | Connector::Left, 13},
 }};
 
-using ShapeOptions = std::inplace_vector<uint8_t, 6>;
+using ShapeOptions = std::inplace_vector<std::uint8_t, 6>;
 
-[[nodiscard]] constexpr auto from_char(char chr) -> uint8_t {
+[[nodiscard]] constexpr auto from_char(char chr) -> std::uint8_t {
   if (chr == '#') return Connector::Blocked;
   if (chr == '.') return Connector::Open;
   const auto shape = std::ranges::find(SHAPES, chr, &Shape::symbol);
-  return shape != SHAPES.end() ? shape->connectors : uint8_t{0};
+  return shape != SHAPES.end() ? shape->connectors : std::uint8_t{0};
 }
 
-[[nodiscard]] constexpr auto cell_cost(uint8_t cell) -> std::int64_t {
+[[nodiscard]] constexpr auto cell_cost(std::uint8_t cell) -> std::int64_t {
   const auto shape = std::ranges::find(SHAPES, cell, &Shape::connectors);
   return shape != SHAPES.end() ? shape->cost : std::int64_t{0};
 }
 
-using Board = Utils::Grid<uint8_t>;
+using Board = Utils::Grid<std::uint8_t>;
 
 [[nodiscard]] constexpr auto position_factor(Utils::Coordinate at)
     -> std::int64_t {
@@ -88,20 +88,20 @@ using Board = Utils::Grid<uint8_t>;
   return Utils::sum(board.coordinates() | std::views::transform(to_cost));
 }
 
-[[nodiscard]] constexpr auto connectors_where(auto predicate) -> uint8_t {
+[[nodiscard]] constexpr auto connectors_where(auto predicate) -> std::uint8_t {
   return std::ranges::fold_left(DIRECTIONS                           //
                                     | std::views::filter(predicate)  //
                                     | std::views::transform(&DirectionBit::bit),
-                                uint8_t{}, std::bit_or<uint8_t>{});
+                                std::uint8_t{}, std::bit_or<std::uint8_t>{});
 }
 
-[[nodiscard]] constexpr auto is_fixed(uint8_t cell) -> bool {
+[[nodiscard]] constexpr auto is_fixed(std::uint8_t cell) -> bool {
   return std::popcount(cell) == 2;
 }
 
 [[nodiscard]] constexpr auto allowed_connectors(const Board& board,
                                                 Utils::Coordinate at)
-    -> uint8_t {
+    -> std::uint8_t {
   return connectors_where([&](const DirectionBit& direction) {
     return (board.get(at + direction.offset) & direction.opposite) != 0;
   });
@@ -109,7 +109,7 @@ using Board = Utils::Grid<uint8_t>;
 
 [[nodiscard]] constexpr auto forced_connectors(const Board& board,
                                                Utils::Coordinate at)
-    -> uint8_t {
+    -> std::uint8_t {
   return connectors_where([&](const DirectionBit& direction) {
     const auto neighbor = board.get(at + direction.offset);
     return is_fixed(neighbor) and (neighbor & direction.opposite) != 0;
@@ -121,7 +121,7 @@ using Board = Utils::Grid<uint8_t>;
     -> ShapeOptions {
   const auto cell   = board[at];
   const auto forced = forced_connectors(board, at);
-  const auto fits   = [&](uint8_t shape) {
+  const auto fits   = [&](std::uint8_t shape) {
     return (shape & cell) == shape and (shape & forced) == forced;
   };
   return SHAPES                                       //
@@ -197,7 +197,7 @@ using Board = Utils::Grid<uint8_t>;
     if (cell == Connector::Blocked) continue;
 
     const auto allowed =
-        static_cast<uint8_t>(cell & allowed_connectors(board, at));
+        static_cast<std::uint8_t>(cell & allowed_connectors(board, at));
     if (std::popcount(allowed) < 2) return std::nullopt;
 
     const auto forced       = forced_connectors(board, at);
@@ -227,7 +227,7 @@ using Board = Utils::Grid<uint8_t>;
 }
 
 [[nodiscard]] constexpr auto with_cell(Board board, Utils::Coordinate at,
-                                       uint8_t cell) -> Board {
+                                       std::uint8_t cell) -> Board {
   board[at] = cell;
   return board;
 }
@@ -263,7 +263,7 @@ using Board = Utils::Grid<uint8_t>;
 }
 
 [[nodiscard]] constexpr auto count_traces(const Board& board) -> std::size_t {
-  const auto not_blocked = [](uint8_t cell) {
+  const auto not_blocked = [](std::uint8_t cell) {
     return cell != Connector::Blocked;
   };
   return static_cast<std::size_t>(

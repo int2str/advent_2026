@@ -22,13 +22,14 @@
 
 namespace Day06 {
 
-using Connections = std::unordered_map<int64_t, std::unordered_set<int64_t>>;
+using Connections =
+    std::unordered_map<std::int64_t, std::unordered_set<std::int64_t>>;
 
 [[nodiscard]] auto parse_connections(std::string_view input) -> Connections {
-  auto connections = std::unordered_map<int64_t, std::unordered_set<int64_t>>{};
+  auto connections = Connections{};
 
   for (const auto line : Utils::lines(input)) {
-    const auto values = Utils::numbers<int64_t>(line);
+    const auto values = Utils::numbers<std::int64_t>(line);
     if (values.size() < 2) {
       throw std::invalid_argument("Expected at least two numbers per line");
     }
@@ -44,7 +45,7 @@ using Connections = std::unordered_map<int64_t, std::unordered_set<int64_t>>;
 }
 
 [[nodiscard]] auto find_corners(const Connections& connections)
-    -> std::vector<int64_t> {
+    -> std::vector<std::int64_t> {
   const auto two_connections = [](const auto& entry) {
     return entry.second.size() == 2;
   };
