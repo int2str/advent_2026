@@ -5,11 +5,9 @@
 
 #include <algorithm>
 #include <cstdint>
-#include <numeric>
 #include <ranges>
 #include <string>
 #include <string_view>
-#include <tuple>
 #include <vector>
 
 #include "testrunner/testrunner.hh"  // IWYU pragma: keep
@@ -25,11 +23,8 @@ namespace Day04 {
     -> bool {
   auto forced = std::vector<char>(k, '\0');
 
-  for (const auto [index, color] :
-       barcode                      //
-           | std::views::enumerate  //
-           | std::views::filter(
-                 [](const auto& entry) { return std::get<1>(entry) != '?'; })) {
+  for (const auto [index, color] : std::views::enumerate(barcode)) {
+    if (color == '?') continue;
     auto& slot = forced[index % k];
     if (slot != '\0' and slot != color) return false;
     slot = color;
@@ -51,10 +46,10 @@ namespace Day04 {
 }
 
 [[nodiscard]] constexpr auto part2(std::string_view input) -> std::int64_t {
-  const auto& barcode = Utils::lines(input)  //
-                        | std::views::join   //
-                        | std::ranges::to<std::string>();
-  return part1(barcode);
+  const auto barcode = Utils::lines(input)  //
+                       | std::views::join   //
+                       | std::ranges::to<std::string>();
+  return shortest_instructions(barcode);
 }
 
 }  // namespace Day04
