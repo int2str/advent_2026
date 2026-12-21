@@ -18,14 +18,6 @@
 
 namespace Day04 {
 
-[[nodiscard]] constexpr auto expand(std::string_view part, size_t target)
-    -> std::string {
-  return std::views::repeat(part)    //
-         | std::views::join          //
-         | std::views::take(target)  //
-         | std::ranges::to<std::string>();
-}
-
 // A barcode can be printed with k instructions exactly when no residue class
 // modulo k holds two different known colors; an all-'?' class accepts any
 // color.
