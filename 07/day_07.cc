@@ -4,13 +4,11 @@
 //
 
 #include <algorithm>
-#include <charconv>
 #include <cmath>
 #include <format>
 #include <ranges>
 #include <stdexcept>
 #include <string_view>
-#include <system_error>
 #include <unordered_map>
 #include <utility>
 
@@ -49,34 +47,13 @@ struct Equation {
   }
 };
 
-[[nodiscard]] constexpr auto parse_integer(std::string_view text) -> int {
-  const auto original = text;
-  if (text.starts_with('+')) {
-    text.remove_prefix(1);
-    if (text.empty() or text.front() == '-') {
-      throw std::invalid_argument(
-          std::format("Invalid integer ({})", original));
-    }
-  }
-
-  auto value        = int{};
-  const auto* begin = text.data();
-  const auto* end   = text.data() + text.size();
-  const auto result = std::from_chars(begin, end, value);
-  if (result.ec != std::errc{} or result.ptr != end) {
-    throw std::invalid_argument(std::format("Invalid integer ({})", original));
-  }
-
-  return value;
-}
-
 [[nodiscard]] constexpr auto parse_coordinate(std::string_view text)
     -> Utils::Coordinate {
-  const auto parts = Utils::split(text, ",");
-  if (parts.size() != 2) {
+  const auto values = Utils::numbers<int>(text);
+  if (values.size() != 2) {
     throw std::invalid_argument(std::format("Invalid coordinate ({})", text));
   }
-  return {parse_integer(parts[0]), parse_integer(parts[1])};
+  return {values[0], values[1]};
 }
 
 [[nodiscard]] auto parse_equation(std::string_view line) -> Equation {
@@ -180,6 +157,8 @@ constexpr char SAMPLE[] = {
   "SHOVEL is between F and C\n"
   "F is at 9960,13817\n"
   "D is between E and B\n"};
+
+static_assert(parse_coordinate("+17,-161") == Utils::Coordinate{17, -161});
 
 [[=test]] void sample() {
   expect_eq(part1(SAMPLE), Utils::Coordinate{.x = 10185, .y = 13797});
