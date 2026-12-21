@@ -219,6 +219,12 @@ using namespace testrunner;
   const auto diamond_result =
       dijkstra(0, [&](int node) -> const auto& { return diamond.at(node); });
   expect_eq(diamond_result.previous.at(3), (std::unordered_set<int>{1, 2}));
+
+  // Either 0->1->3 or 0->2->3: both are shortest.
+  const auto diamond_path = diamond_result.pathTo(3);
+  expect_eq(diamond_path.size(), 3UZ);
+  expect_eq(diamond_path.front(), 0);
+  expect_eq(diamond_path.back(), 3);
 }
 
 [[=test]] void astar_grid_and_weighted() {

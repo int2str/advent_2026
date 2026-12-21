@@ -1,6 +1,7 @@
 #ifndef UTILS_DIJKSTRA_HH
 #define UTILS_DIJKSTRA_HH
 
+#include <algorithm>
 #include <concepts>
 #include <functional>
 #include <optional>
@@ -27,37 +28,17 @@ struct DijkstraResult {
     return found->second;
   }
 
+  // One shortest path, start first. Each predecessor was finalized before the
+  // node it leads to, so walking back always ends at the start.
   [[nodiscard]] auto pathTo(const NODE& target) const -> std::vector<NODE> {
     if (not distances.contains(target)) return {};
-
-    auto queue = std::queue<NODE>{};
-    queue.push(target);
-    auto next_node = std::unordered_map<NODE, NODE, HASH>{};
-    auto visited   = std::unordered_set<NODE, HASH>{target};
-
-    while (not queue.empty()) {
-      const auto current = std::move(queue.front());
-      queue.pop();
-
-      const auto found = previous.find(current);
-      if (found == previous.end() or found->second.empty()) {
-        auto path = std::vector<NODE>{};
-        path.push_back(current);
-        while (path.back() != target) {
-          path.push_back(next_node.at(path.back()));
-        }
-        return path;
-      }
-
-      for (const auto& predecessor : found->second) {
-        if (visited.insert(predecessor).second) {
-          next_node.emplace(predecessor, current);
-          queue.push(predecessor);
-        }
-      }
+    auto path = std::vector<NODE>{target};
+    for (auto found = previous.find(target); found != previous.end();
+         found      = previous.find(path.back())) {
+      path.push_back(*found->second.begin());
     }
-
-    return {};
+    std::ranges::reverse(path);
+    return path;
   }
 };
 
