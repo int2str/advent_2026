@@ -17,6 +17,7 @@
 
 #include "testrunner/testrunner.hh"
 #include "utils/algorithm.hh"
+#include "utils/astar.hh"
 #include "utils/coordinate.hh"
 #include "utils/dijkstra.hh"
 #include "utils/grid.hh"
@@ -196,6 +197,47 @@ using namespace testrunner;
   const auto diamond_result =
       dijkstra(0, [&](int node) -> const auto& { return diamond.at(node); });
   expect_eq(diamond_result.previous.at(3), (std::unordered_set<int>{1, 2}));
+}
+
+[[=test]] void astar_grid_and_weighted() {
+  const auto grid = Grid<>::from("S.#..\n"
+                                 "..#..\n"
+                                 ".###.\n"
+                                 "....E\n");
+  const auto start = *grid.find('S');
+  const auto goal  = *grid.find('E');
+  const auto walkable = [&](Coordinate at) {
+    return at.neighbors4() |
+           std::views::filter(
+               [&](Coordinate next) { return grid.get(next, '#') != '#'; });
+  };
+  const auto manhattan = [&](Coordinate at) {
+    return at.manhattanDistance(goal);
+  };
+  expect_eq(astar(start, goal, walkable, manhattan),
+            std::optional<std::int64_t>{7});
+  expect_eq(astar(start, [&](Coordinate at) { return at == goal; }, walkable,
+                  manhattan),
+            std::optional<std::int64_t>{7});
+
+  using Edge = WeightedEdge<int, int>;
+  const auto graph = std::unordered_map<int, std::vector<Edge>>{
+      {0, {{1, 4}, {2, 1}}},
+      {1, {{3, 1}}},
+      {2, {{1, 2}, {3, 5}}},
+      {3, {}},
+  };
+  const auto adjacent = [&](int node) -> const auto& { return graph.at(node); };
+  const auto zero_h   = [](int /*node*/) { return 0; };
+  expect_eq(astar(0, 3, adjacent, zero_h), std::optional{4});
+  expect_eq(astar(0, 99, adjacent, zero_h), std::optional<int>{std::nullopt});
+
+  // Optional heuristic returning nullopt prunes nodes.
+  const auto prune_node_2 = [](int node) -> std::optional<int> {
+    if (node == 2) return std::nullopt;
+    return 0;
+  };
+  expect_eq(astar(0, 3, adjacent, prune_node_2), std::optional{5});
 }
 
 consteval { register_tests(); }
