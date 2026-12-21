@@ -10,7 +10,7 @@
 #include <utility>
 #include <vector>
 
-#include "utils/dijkstra.hh"
+#include "utils/graph.hh"
 
 namespace Utils {
 
@@ -36,6 +36,14 @@ template <typename DISTANCE, typename HEURISTIC, typename NODE>
     return static_cast<DISTANCE>(std::invoke(heuristic, node));
   }
 }
+
+template <typename DISTANCE>
+struct ZeroHeuristic {
+  [[nodiscard]] constexpr auto operator()(const auto& /*node*/) const
+      -> DISTANCE {
+    return DISTANCE{};
+  }
+};
 
 template <typename NODE, typename DISTANCE>
 struct AStarEntry {
@@ -74,9 +82,7 @@ template <typename NODE, typename GOAL, typename ADJACENT, typename HEURISTIC,
 
   const auto start_h = Detail::evaluateHeuristic<Distance>(heuristic, start);
   if (not start_h) return std::nullopt;
-  if constexpr (std::is_signed_v<Distance>) {
-    contract_assert(*start_h >= Distance{});
-  }
+  Detail::checkNonNegative(*start_h);
 
   auto distances = std::unordered_map<NODE, Distance, HASH>{};
   auto queue =
@@ -95,9 +101,7 @@ template <typename NODE, typename GOAL, typename ADJACENT, typename HEURISTIC,
     for (const auto& edge : std::invoke(adjacent, current)) {
       const auto& neighbor = Detail::edgeTarget(edge);
       const auto weight    = Detail::edgeWeight<Distance>(edge);
-      if constexpr (std::is_signed_v<Distance>) {
-        contract_assert(weight >= Distance{});
-      }
+      Detail::checkNonNegative(weight);
 
       const auto candidate = distance + weight;
       const auto found     = distances.find(neighbor);
@@ -106,9 +110,7 @@ template <typename NODE, typename GOAL, typename ADJACENT, typename HEURISTIC,
       const auto neighbor_h =
           Detail::evaluateHeuristic<Distance>(heuristic, neighbor);
       if (not neighbor_h) continue;
-      if constexpr (std::is_signed_v<Distance>) {
-        contract_assert(*neighbor_h >= Distance{});
-      }
+      Detail::checkNonNegative(*neighbor_h);
 
       if (found != distances.end()) {
         found->second = candidate;

@@ -21,6 +21,7 @@
 #include "utils/astar.hh"
 #include "utils/coordinate.hh"
 #include "utils/dijkstra.hh"
+#include "utils/graph.hh"
 #include "utils/grid.hh"
 #include "utils/hash.hh"
 #include "utils/input.hh"
