@@ -4,13 +4,13 @@
 //
 
 #include <algorithm>
-#include <cstddef>
 #include <cstdint>
 #include <format>
 #include <optional>
 #include <ranges>
 #include <stdexcept>
 #include <string_view>
+#include <utility>
 #include <variant>
 #include <vector>
 
@@ -176,32 +176,25 @@ struct Range {
       condition);
 }
 
-constexpr void append_merged(std::vector<Range>& out, Range range) {
-  if (not out.empty() and range.low <= out.back().high + 1) {
-    out.back().high = std::max(out.back().high, range.high);
+[[nodiscard]] constexpr auto append_merged(std::vector<Range> merged,
+                                           Range range) -> std::vector<Range> {
+  if (not merged.empty() and range.low <= merged.back().high + 1) {
+    merged.back().high = std::max(merged.back().high, range.high);
   } else {
-    out.push_back(range);
+    merged.push_back(range);
   }
+  return merged;
 }
 
 [[nodiscard]] constexpr auto merge_sorted(const std::vector<Range>& first,
                                           const std::vector<Range>& second)
     -> std::vector<Range> {
+  auto all_ranges = std::vector<Range>(first.size() + second.size());
+  std::ranges::merge(first, second, all_ranges.begin(), std::ranges::less{},
+                     &Range::low, &Range::low);
   auto merged = std::vector<Range>{};
-  merged.reserve(first.size() + second.size());
-
-  auto i = std::size_t{};
-  auto j = std::size_t{};
-  while (i < first.size() and j < second.size()) {
-    if (first[i].low <= second[j].low) {
-      append_merged(merged, first[i++]);
-    } else {
-      append_merged(merged, second[j++]);
-    }
-  }
-  for (; i < first.size(); ++i) append_merged(merged, first[i]);
-  for (; j < second.size(); ++j) append_merged(merged, second[j]);
-  return merged;
+  merged.reserve(all_ranges.size());
+  return std::ranges::fold_left(all_ranges, std::move(merged), append_merged);
 }
 
 [[nodiscard]] constexpr auto invert_rule(std::vector<Range> ranges,
