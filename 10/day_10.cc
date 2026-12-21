@@ -8,11 +8,11 @@
 #include <cstddef>
 #include <cstdint>
 #include <functional>
+#include <inplace_vector>
 #include <limits>
 #include <optional>
 #include <queue>
 #include <ranges>
-#include <span>
 #include <string_view>
 #include <unordered_map>
 #include <utility>
@@ -55,16 +55,7 @@ struct std::hash<Day10::State> {
 
 namespace Day10 {
 
-struct Predecessors {
-  std::array<std::uint16_t, 2> items{};
-  std::uint8_t count{};
-
-  constexpr void push(std::uint16_t cell) { items[count++] = cell; }
-
-  [[nodiscard]] constexpr auto span() const -> std::span<const std::uint16_t> {
-    return std::span{items}.first(count);
-  }
-};
+using Predecessors = std::inplace_vector<std::uint16_t, 2>;
 
 struct Maze {
   std::uint16_t start{};
@@ -89,17 +80,7 @@ struct PairTable {
   }
 };
 
-struct NeighborStates {
-  std::array<State, 4> items{};
-  std::size_t count{};
-
-  [[nodiscard]] constexpr auto begin() const -> const State* {
-    return items.data();
-  }
-  [[nodiscard]] constexpr auto end() const -> const State* {
-    return items.data() + count;
-  }
-};
+using NeighborStates = std::inplace_vector<State, 4>;
 
 [[nodiscard]] constexpr auto parse_grids(std::string_view input)
     -> std::vector<Utils::Grid<char>> {
@@ -167,7 +148,7 @@ struct NeighborStates {
       const auto next  = found != coord_to_id.end() ? found->second : id;
       maze.step[static_cast<std::size_t>(id)][static_cast<std::size_t>(dir)] =
           next;
-      maze.predecessors[next][static_cast<std::size_t>(dir)].push(id);
+      maze.predecessors[next][static_cast<std::size_t>(dir)].push_back(id);
     }
   }
 
@@ -180,7 +161,7 @@ struct NeighborStates {
     const auto next_dist =
         static_cast<std::uint16_t>(maze.dist_to_goal[current] + 1);
     for (const auto& preds : maze.predecessors[current]) {
-      for (const auto prev : preds.span()) {
+      for (const auto prev : preds) {
         if (maze.dist_to_goal[prev] == UNREACHABLE) {
           maze.dist_to_goal[prev] = next_dist;
           queue.push(prev);
@@ -215,8 +196,8 @@ struct NeighborStates {
         static_cast<std::uint16_t>(distances[index_of(u, v)] + 1);
 
     for (const auto dir : std::views::iota(0UZ, 4UZ)) {
-      for (const auto prev_u : first.predecessors[u][dir].span()) {
-        for (const auto prev_v : second.predecessors[v][dir].span()) {
+      for (const auto prev_u : first.predecessors[u][dir]) {
+        for (const auto prev_v : second.predecessors[v][dir]) {
           const auto idx = index_of(prev_u, prev_v);
           if (distances[idx] == UNREACHABLE) {
             distances[idx] = next_dist;
@@ -271,7 +252,7 @@ struct NeighborStates {
       for (const auto k : std::views::iota(0UZ, mazes.size())) {
         next.positions[k] = mazes[k].step[state.positions[k]][dir];
       }
-      if (next != state) neighbors.items[neighbors.count++] = next;
+      if (next != state) neighbors.push_back(next);
     }
     return neighbors;
   };

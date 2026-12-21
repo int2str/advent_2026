@@ -14,6 +14,7 @@ build $b/08/day_08.o: cxx 08/day_08.cc | 08
 build $b/09/day_09.o: cxx 09/day_09.cc | 09
 build $b/10/day_10.o: cxx 10/day_10.cc | 10
 build $b/11/day_11.o: cxx 11/day_11.cc | 11
+build $b/12/day_12.o: cxx 12/day_12.cc | 12
 
 build $b/advent2026: link $
     $b/testrunner/main.o $
@@ -28,4 +29,5 @@ build $b/advent2026: link $
     $b/08/day_08.o $
     $b/09/day_09.o $
     $b/10/day_10.o $
-    $b/11/day_11.o
+    $b/11/day_11.o $
+    $b/12/day_12.o

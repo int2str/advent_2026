@@ -9,9 +9,9 @@
 #include <cstddef>
 #include <cstdint>
 #include <functional>
+#include <inplace_vector>
 #include <optional>
 #include <ranges>
-#include <span>
 #include <stdexcept>
 #include <string_view>
 #include <vector>
@@ -54,14 +54,7 @@ inline constexpr auto SHAPES = std::array<uint8_t, 6>{
     Connector::Up | Connector::Left,
 };
 
-struct ShapeOptions {
-  std::array<uint8_t, 6> items{};
-  std::size_t count{};
-
-  [[nodiscard]] constexpr auto span() const -> std::span<const uint8_t> {
-    return std::span{items}.first(count);
-  }
-};
+using ShapeOptions = std::inplace_vector<uint8_t, 6>;
 
 [[nodiscard]] constexpr auto from_char(char chr) -> uint8_t {
   switch (chr) {
@@ -156,7 +149,7 @@ using Board = Utils::Grid<uint8_t>;
   auto options      = ShapeOptions{};
   for (const auto shape : SHAPES) {
     if ((shape & cell) == shape and (shape & forced) == forced) {
-      options.items[options.count++] = shape;
+      options.push_back(shape);
     }
   }
   return options;
@@ -266,17 +259,17 @@ using Board = Utils::Grid<uint8_t>;
     const auto cell = board[at];
     if (cell == Connector::Blocked or std::popcount(cell) == 2) continue;
     const auto options = valid_shapes(board, at);
-    if (options.count == 0) return std::nullopt;
-    if (not best or options.count < best_options.count) {
+    if (options.empty()) return std::nullopt;
+    if (not best or options.size() < best_options.size()) {
       best         = at;
       best_options = options;
-      if (best_options.count == 1) break;
+      if (best_options.size() == 1) break;
     }
   }
 
   if (not best) return board;
 
-  for (const auto shape : best_options.span()) {
+  for (const auto shape : best_options) {
     auto next   = board;
     next[*best] = shape;
     if (not propagate(&next, *best, total_cells)) continue;
