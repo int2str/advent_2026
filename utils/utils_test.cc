@@ -22,6 +22,7 @@
 #include "utils/coordinate.hh"
 #include "utils/dijkstra.hh"
 #include "utils/grid.hh"
+#include "utils/hash.hh"
 #include "utils/input.hh"
 
 using namespace std::literals;
@@ -80,6 +81,13 @@ using namespace testrunner;
   expect_eq(seen.size(), 1UZ);
   expect_eq(std::format("{}", Coordinate{-1, 2}), "(-1,2)"sv);
   expect_eq(testrunner::detail::describe(Coordinate{-1, 2}), "(-1,2)"sv);
+}
+
+[[=test]] void hash_combine_and_values() {
+  const auto values = std::vector{3, 1, 4};
+  expect_eq(hashValues(3, 1, 4),
+            std::ranges::fold_left(values, std::size_t{}, hashCombine));
+  expect_ne(hashValues(1, 2), hashValues(2, 1));
 }
 
 [[=test]] void grid_convert_and_format() {

@@ -21,6 +21,7 @@
 #include "utils/coordinate.hh"
 #include "utils/dijkstra.hh"
 #include "utils/grid.hh"
+#include "utils/hash.hh"
 #include "utils/input.hh"
 
 namespace Day12 {
@@ -116,12 +117,7 @@ template <>
 struct std::hash<Day12::PortalNode> {
   [[nodiscard]] constexpr auto operator()(
       const Day12::PortalNode& node) const noexcept -> std::size_t {
-    const auto coordinate_hash =
-        std::hash<Utils::Coordinate>{}(node.coordinate);
-    const auto side_hash = Day12::side_index(node.side);
-    return coordinate_hash ^
-           (side_hash + 0x9e3779b97f4a7c15UZ + (coordinate_hash << 6U) +
-            (coordinate_hash >> 2U));
+    return Utils::hashValues(node.coordinate, node.side);
   }
 };
 

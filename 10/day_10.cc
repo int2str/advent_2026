@@ -24,6 +24,7 @@
 #include "utils/coordinate.hh"
 #include "utils/dijkstra.hh"
 #include "utils/grid.hh"
+#include "utils/hash.hh"
 #include "utils/input.hh"
 
 namespace Day10 {
@@ -44,12 +45,8 @@ template <>
 struct std::hash<Day10::State> {
   [[nodiscard]] constexpr auto operator()(
       const Day10::State& state) const noexcept -> std::size_t {
-    auto hash = std::size_t{};
-    for (const auto position : state.positions) {
-      hash ^= static_cast<std::size_t>(position) + 0x9e3779b97f4a7c15UZ +
-              (hash << 6U) + (hash >> 2U);
-    }
-    return hash;
+    return std::ranges::fold_left(state.positions, std::size_t{},
+                                  Utils::hashCombine);
   }
 };
 

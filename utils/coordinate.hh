@@ -11,6 +11,8 @@
 #include <iterator>
 #include <string>
 
+#include "utils/hash.hh"
+
 namespace Utils {
 
 template <std::signed_integral T>
@@ -98,10 +100,7 @@ struct std::hash<Utils::CoordinateBase<T>> {
   [[nodiscard]] constexpr auto operator()(
       const Utils::CoordinateBase<T>& coordinate) const noexcept
       -> std::size_t {
-    const auto hash_x = std::hash<T>{}(coordinate.x);
-    const auto hash_y = std::hash<T>{}(coordinate.y);
-    return hash_x ^
-           (hash_y + 0x9e3779b97f4a7c15UZ + (hash_x << 6U) + (hash_x >> 2U));
+    return Utils::hashValues(coordinate.x, coordinate.y);
   }
 };
 
