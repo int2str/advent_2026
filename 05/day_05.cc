@@ -5,7 +5,6 @@
 
 #include <cstddef>
 #include <cstdint>
-#include <format>
 #include <functional>
 #include <optional>
 #include <ranges>
@@ -40,36 +39,6 @@ struct Button {
   [[nodiscard]] constexpr auto operator==(const Button&) const
       -> bool = default;
 };
-
-}  // namespace Day05
-
-template <>
-struct std::formatter<Day05::Button> {
-  static constexpr auto parse(std::format_parse_context& context) {
-    return context.begin();
-  }
-
-  static auto format(const Day05::Button& button,
-                     std::format_context& context) {
-    switch (button.opcode) {
-      case Day05::OpCode::Append:
-        return std::format_to(context.out(), "[{}]", button.a);
-      case Day05::OpCode::Multiply:
-        return std::format_to(context.out(), "[*{}]", button.a);
-      case Day05::OpCode::Divide:
-        return std::format_to(context.out(), "[/{}]", button.a);
-      case Day05::OpCode::Replace:
-        return std::format_to(context.out(), "[{}->{}]", button.a, button.b);
-      case Day05::OpCode::Octal:
-        return std::format_to(context.out(), "[oct]");
-      case Day05::OpCode::Backspace:
-        return std::format_to(context.out(), "[bksp]");
-    }
-    std::unreachable();
-  }
-};
-
-namespace Day05 {
 
 [[nodiscard]] constexpr auto replace_digits(uint64_t value, uint8_t find,
                                             uint8_t replace) -> uint64_t {
