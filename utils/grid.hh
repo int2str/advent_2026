@@ -77,7 +77,7 @@ class Grid {
     return at.x >= 0 and at.x < width_ and at.y >= 0 and at.y < height_;
   }
 
-  // Unchecked access
+  // `at` must be inside the grid (contract precondition)
   [[nodiscard]] constexpr auto operator[](this auto&& self, Coordinate at)
       -> decltype(auto) {
     return std::forward_like<decltype(self)>(self.cells_[self.index(at)]);
@@ -88,7 +88,7 @@ class Grid {
     return std::forward<decltype(self)>(self)[Coordinate{x, y}];
   }
 
-  // Checked access; `outside` for coordinates beyond the edge
+  // Any coordinate; `outside` for coordinates beyond the edge
   [[nodiscard]] constexpr auto get(Coordinate at, T outside = T{}) const -> T {
     return contains(at) ? (*this)[at] : outside;
   }
