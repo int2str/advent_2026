@@ -21,7 +21,7 @@ struct DijkstraResult {
   std::unordered_map<NODE, DISTANCE, HASH> distances;
   std::unordered_map<NODE, std::unordered_set<NODE, HASH>, HASH> previous;
 
-  [[nodiscard]] auto distanceTo(const NODE& target) const
+  [[nodiscard]] auto distance_to(const NODE& target) const
       -> std::optional<DISTANCE> {
     const auto found = distances.find(target);
     if (found == distances.end()) return std::nullopt;
@@ -30,7 +30,7 @@ struct DijkstraResult {
 
   // One shortest path, start first. Each predecessor was finalized before the
   // node it leads to, so walking back always ends at the start.
-  [[nodiscard]] auto pathTo(const NODE& target) const -> std::vector<NODE> {
+  [[nodiscard]] auto path_to(const NODE& target) const -> std::vector<NODE> {
     if (not distances.contains(target)) return {};
     auto path = std::vector<NODE>{target};
     for (auto found = previous.find(target); found != previous.end();
@@ -88,9 +88,9 @@ template <typename NODE, typename ADJACENT, typename HASH = std::hash<NODE>>
     finalized.insert(current);
 
     for (const auto& edge : std::invoke(adjacent, current)) {
-      const auto& neighbor = Detail::edgeTarget(edge);
-      const auto weight    = Detail::edgeWeight<Distance>(edge);
-      Detail::checkNonNegative(weight);
+      const auto& neighbor = Detail::edge_target(edge);
+      const auto weight    = Detail::edge_weight<Distance>(edge);
+      Detail::check_non_negative(weight);
 
       const auto candidate = distance + weight;
       const auto [iter, is_new] =

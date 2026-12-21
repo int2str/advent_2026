@@ -49,16 +49,16 @@ struct CoordinateBase {
   }
 
   // Screen coordinates: y grows downwards.
-  [[nodiscard]] constexpr auto rotatedClockwise() const -> CoordinateBase {
+  [[nodiscard]] constexpr auto rotated_clockwise() const -> CoordinateBase {
     return {-y, x};
   }
 
-  [[nodiscard]] constexpr auto rotatedCounterClockwise() const
+  [[nodiscard]] constexpr auto rotated_counter_clockwise() const
       -> CoordinateBase {
     return {y, -x};
   }
 
-  [[nodiscard]] constexpr auto manhattanDistance(CoordinateBase other) const
+  [[nodiscard]] constexpr auto manhattan_distance(CoordinateBase other) const
       -> T {
     const auto distance = [](T a, T b) { return a < b ? b - a : a - b; };
     return distance(x, other.x) + distance(y, other.y);
@@ -100,7 +100,7 @@ struct std::hash<Utils::CoordinateBase<T>> {
   [[nodiscard]] constexpr auto operator()(
       const Utils::CoordinateBase<T>& coordinate) const noexcept
       -> std::size_t {
-    return Utils::hashValues(coordinate.x, coordinate.y);
+    return Utils::hash_values(coordinate.x, coordinate.y);
   }
 };
 

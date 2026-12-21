@@ -157,7 +157,7 @@ struct Orientation {
     if (mirrored) delta.x = -delta.x;
     for ([[maybe_unused]] const auto turn :
          std::views::iota(0, quarter_turns)) {
-      delta = delta.rotatedClockwise();
+      delta = delta.rotated_clockwise();
     }
     return delta;
   }

@@ -70,7 +70,7 @@ using DistanceOf =
                           NODE>::Type;
 
 template <typename EDGE>
-[[nodiscard]] constexpr auto edgeTarget(const EDGE& edge) -> const auto& {
+[[nodiscard]] constexpr auto edge_target(const EDGE& edge) -> const auto& {
   if constexpr (is_weighted_edge<EDGE>) {
     return edge.target;
   } else {
@@ -79,7 +79,7 @@ template <typename EDGE>
 }
 
 template <typename DISTANCE, typename EDGE>
-[[nodiscard]] constexpr auto edgeWeight(const EDGE& edge) -> DISTANCE {
+[[nodiscard]] constexpr auto edge_weight(const EDGE& edge) -> DISTANCE {
   if constexpr (is_weighted_edge<EDGE>) {
     return edge.weight;
   } else {
@@ -89,7 +89,7 @@ template <typename DISTANCE, typename EDGE>
 
 // Edge weights and heuristics must not be negative; unsigned ones never are.
 template <typename DISTANCE>
-constexpr void checkNonNegative(DISTANCE value) {
+constexpr void check_non_negative(DISTANCE value) {
   if constexpr (std::is_signed_v<DISTANCE>) {
     contract_assert(value >= DISTANCE{});
   }

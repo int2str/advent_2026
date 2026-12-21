@@ -118,7 +118,7 @@ template <>
 struct std::hash<Day12::PortalNode> {
   [[nodiscard]] auto operator()(const Day12::PortalNode& node) const noexcept
       -> std::size_t {
-    return Utils::hashValues(node.coordinate, node.side);
+    return Utils::hash_values(node.coordinate, node.side);
   }
 };
 
@@ -166,7 +166,7 @@ using PortalEdges = std::inplace_vector<PortalEdge, 4>;
     -> PortalDistances {
   const auto& grid    = room.mundane;
   const auto walkable = [&](Utils::Coordinate position) {
-    return grid.walkableNeighbors(position, '#');
+    return grid.walkable_neighbors(position, '#');
   };
 
   auto distances = PortalDistances{};
@@ -175,7 +175,7 @@ using PortalEdges = std::inplace_vector<PortalEdge, 4>;
     const auto result         = Utils::dijkstra(start_position, walkable);
     for (const auto end_side : ALL_SIDES) {
       distances[start_side, end_side] =
-          result.distanceTo(portal_coordinate(grid, end_side));
+          result.distance_to(portal_coordinate(grid, end_side));
     }
   }
   return distances;
@@ -226,7 +226,7 @@ using PortalEdges = std::inplace_vector<PortalEdge, 4>;
           .coordinate = portal_coordinate(grid, end_side),
           .side       = end_side,
       };
-      distances[start_side, end_side] = result.distanceTo(end_node);
+      distances[start_side, end_side] = result.distance_to(end_node);
     }
   }
   return distances;

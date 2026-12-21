@@ -55,7 +55,7 @@ namespace Utils {
 }
 
 template <std::integral T = std::int64_t>
-[[nodiscard]] constexpr auto toNumber(std::string_view chars) -> T {
+[[nodiscard]] constexpr auto to_number(std::string_view chars) -> T {
   auto value = T{};
   const auto result =
       std::from_chars(chars.data(), chars.data() + chars.size(), value);

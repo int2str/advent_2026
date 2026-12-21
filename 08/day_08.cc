@@ -46,9 +46,9 @@ struct Parameters {
 
   return {
       .seed  = strip_prefix(lines[0], "Seed: "),
-      .start = Utils::toNumber<std::size_t>(
+      .start = Utils::to_number<std::size_t>(
           strip_prefix(lines[1], "Password start: ")),
-      .length = Utils::toNumber<std::size_t>(
+      .length = Utils::to_number<std::size_t>(
           strip_prefix(lines[2], "Password length: ")),
   };
 }

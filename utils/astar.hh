@@ -26,7 +26,7 @@ concept HeuristicFunction =
          std::optional<DISTANCE>>);
 
 template <typename DISTANCE, typename HEURISTIC, typename NODE>
-[[nodiscard]] auto evaluateHeuristic(HEURISTIC& heuristic, const NODE& node)
+[[nodiscard]] auto evaluate_heuristic(HEURISTIC& heuristic, const NODE& node)
     -> std::optional<DISTANCE> {
   using Result =
       std::remove_cvref_t<std::invoke_result_t<HEURISTIC&, const NODE&>>;
@@ -80,9 +80,9 @@ template <typename NODE, typename GOAL, typename ADJACENT, typename HEURISTIC,
   using Distance = Detail::DistanceOf<ADJACENT, NODE>;
   using Entry    = Detail::AStarEntry<NODE, Distance>;
 
-  const auto start_h = Detail::evaluateHeuristic<Distance>(heuristic, start);
+  const auto start_h = Detail::evaluate_heuristic<Distance>(heuristic, start);
   if (not start_h) return std::nullopt;
-  Detail::checkNonNegative(*start_h);
+  Detail::check_non_negative(*start_h);
 
   auto distances = std::unordered_map<NODE, Distance, HASH>{};
   auto queue =
@@ -99,18 +99,18 @@ template <typename NODE, typename GOAL, typename ADJACENT, typename HEURISTIC,
     if (std::invoke(is_goal, current)) return distance;
 
     for (const auto& edge : std::invoke(adjacent, current)) {
-      const auto& neighbor = Detail::edgeTarget(edge);
-      const auto weight    = Detail::edgeWeight<Distance>(edge);
-      Detail::checkNonNegative(weight);
+      const auto& neighbor = Detail::edge_target(edge);
+      const auto weight    = Detail::edge_weight<Distance>(edge);
+      Detail::check_non_negative(weight);
 
       const auto candidate = distance + weight;
       const auto found     = distances.find(neighbor);
       if (found != distances.end() and candidate >= found->second) continue;
 
       const auto neighbor_h =
-          Detail::evaluateHeuristic<Distance>(heuristic, neighbor);
+          Detail::evaluate_heuristic<Distance>(heuristic, neighbor);
       if (not neighbor_h) continue;
-      Detail::checkNonNegative(*neighbor_h);
+      Detail::check_non_negative(*neighbor_h);
 
       if (found != distances.end()) {
         found->second = candidate;

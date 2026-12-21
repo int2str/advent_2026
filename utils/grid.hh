@@ -96,8 +96,8 @@ class Grid {
   }
 
   // Up, right, down, left; skipping cells beyond the edge and `wall` cells
-  [[nodiscard]] constexpr auto walkableNeighbors(Coordinate at,
-                                                 const T& wall) const {
+  [[nodiscard]] constexpr auto walkable_neighbors(Coordinate at,
+                                                  const T& wall) const {
     return at.neighbors4()  //
            | std::views::filter([this, wall](Coordinate next) {
                return get(next, wall) != wall;
@@ -122,7 +122,7 @@ class Grid {
     return Coordinate{offset % width_, offset / width_};
   }
 
-  [[nodiscard]] constexpr auto findAll(const T& what) const
+  [[nodiscard]] constexpr auto find_all(const T& what) const
       -> std::vector<Coordinate> {
     const auto matches = [&](auto at) { return (*this)[at] == what; };
     return coordinates()                  //

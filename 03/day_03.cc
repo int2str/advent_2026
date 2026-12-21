@@ -18,11 +18,11 @@ namespace Day03 {
 [[nodiscard]] constexpr auto count_squares(std::string_view input,
                                            auto valid_edge) -> std::int64_t {
   const auto grid      = Utils::Grid<>::from(input);
-  const auto locations = grid.findAll('#');
+  const auto locations = grid.find_all('#');
 
   const auto completes_square = [&grid](Utils::Coordinate a,
                                         Utils::Coordinate b) {
-    const auto offset = (b - a).rotatedClockwise();
+    const auto offset = (b - a).rotated_clockwise();
     return grid.get(a + offset) == '#' and grid.get(b + offset) == '#';
   };
 

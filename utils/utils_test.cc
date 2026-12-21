@@ -37,7 +37,7 @@ static_assert(Utils::lines("a\n\nb\n") == std::vector{"a"sv, ""sv, "b"sv});
 static_assert(Utils::blocks("a\nb\n\nc\n") == std::vector{"a\nb"sv, "c"sv});
 static_assert(Utils::blocks("\na\n\n\nb\n\n\n\nc") ==
               std::vector{"a"sv, "b"sv, "c"sv});
-static_assert(Utils::toNumber("-42") == -42);
+static_assert(Utils::to_number("-42") == -42);
 static_assert(Utils::numbers("x=-3, y=14") ==
               std::vector<std::int64_t>{-3, 14});
 static_assert(Utils::numbers("2-4,6-8") ==
@@ -52,24 +52,24 @@ static_assert(Utils::product(std::vector{2, 3, 4}) == 24);
 
 static_assert(Utils::Coordinate{1, 2} + Utils::Direction::UP ==
               Utils::Coordinate{1, 1});
-static_assert(Utils::Direction::UP.rotatedClockwise() ==
+static_assert(Utils::Direction::UP.rotated_clockwise() ==
               Utils::Direction::RIGHT);
-static_assert(Utils::Coordinate{1, 1}.manhattanDistance({-2, 3}) == 5);
+static_assert(Utils::Coordinate{1, 1}.manhattan_distance({-2, 3}) == 5);
 
 static_assert(Utils::Grid<>::from("").empty());
 static_assert(Utils::Grid<int>{2, 3, 7}[1, 2] == 7);
 static_assert(Utils::Grid<>::from("ab\ncd\n").find('c') ==
               Utils::Coordinate{0, 1});
 static_assert(not Utils::Grid<>::from("ab\ncd\n").find('z').has_value());
-static_assert(Utils::Grid<>::from("ab\naa\n").findAll('a') ==
+static_assert(Utils::Grid<>::from("ab\naa\n").find_all('a') ==
               std::vector<Utils::Coordinate>{{0, 0}, {0, 1}, {1, 1}});
 static_assert(Utils::Grid<>::from("ab\ncd\n").get({1, 0}, '#') == 'b');
 static_assert(Utils::Grid<>::from("ab\ncd\n").get({5, 5}, '#') == '#');
 static_assert(Utils::Grid<>::from("ab\ncd\n")[1, 0] == 'b');
-static_assert((Utils::Grid<>::from("#.\n..\n").walkableNeighbors({1, 1}, '#') |
+static_assert((Utils::Grid<>::from("#.\n..\n").walkable_neighbors({1, 1}, '#') |
                std::ranges::to<std::vector>()) ==
               std::vector<Utils::Coordinate>{{1, 0}, {0, 1}});
-static_assert((Utils::Grid<>::from("#.\n..\n").walkableNeighbors({0, 1}, '#') |
+static_assert((Utils::Grid<>::from("#.\n..\n").walkable_neighbors({0, 1}, '#') |
                std::ranges::to<std::vector>()) ==
               std::vector<Utils::Coordinate>{{1, 1}});
 
@@ -96,9 +96,9 @@ using namespace testrunner;
 
 [[=test]] void hash_combine_and_values() {
   const auto values = std::vector{3, 1, 4};
-  expect_eq(hashValues(3, 1, 4),
-            std::ranges::fold_left(values, std::size_t{}, hashCombine));
-  expect_ne(hashValues(1, 2), hashValues(2, 1));
+  expect_eq(hash_values(3, 1, 4),
+            std::ranges::fold_left(values, std::size_t{}, hash_combine));
+  expect_ne(hash_values(1, 2), hash_values(2, 1));
 }
 
 [[=test]] void grid_convert_and_format() {
@@ -126,12 +126,12 @@ using namespace testrunner;
   const auto adjacent = [&](char node) -> const auto& { return graph.at(node); };
 
   const auto result = dijkstra('A', adjacent);
-  expect_eq(result.distanceTo('A'), std::optional{0});
-  expect_eq(result.distanceTo('B'), std::optional{5});
-  expect_eq(result.distanceTo('C'), std::optional{2});
-  expect_eq(result.distanceTo('D'), std::optional{5});
-  expect_eq(result.distanceTo('E'), std::optional{6});
-  expect_eq(result.distanceTo('Z'), std::optional<int>{std::nullopt});
+  expect_eq(result.distance_to('A'), std::optional{0});
+  expect_eq(result.distance_to('B'), std::optional{5});
+  expect_eq(result.distance_to('C'), std::optional{2});
+  expect_eq(result.distance_to('D'), std::optional{5});
+  expect_eq(result.distance_to('E'), std::optional{6});
+  expect_eq(result.distance_to('Z'), std::optional<int>{std::nullopt});
 
   // Suboptimal A->B (10) must be replaced by A->C->B (5);
   // tied shortest paths to D (A->D, A->C->D) and E (B->E, D->E) must both stay.
@@ -142,9 +142,9 @@ using namespace testrunner;
   expect_eq(previous.at('E'), (std::unordered_set<char>{'B', 'D'}));
   expect_eq(distances.at('E'), 6);
 
-  expect_eq(result.pathTo('A'), (std::vector<char>{'A'}));
-  expect_eq(result.pathTo('B'), (std::vector<char>{'A', 'C', 'B'}));
-  expect_eq(result.pathTo('Z'), std::vector<char>{});
+  expect_eq(result.path_to('A'), (std::vector<char>{'A'}));
+  expect_eq(result.path_to('B'), (std::vector<char>{'A', 'C', 'B'}));
+  expect_eq(result.path_to('Z'), std::vector<char>{});
 }
 
 [[=test]] void dijkstra_target_and_goal() {
@@ -187,7 +187,7 @@ using namespace testrunner;
                                  ".###.\n"
                                  "....E\n");
   const auto walkable = [&](Coordinate at) {
-    return grid.walkableNeighbors(at, '#');
+    return grid.walkable_neighbors(at, '#');
   };
   expect_eq(dijkstra(*grid.find('S'), *grid.find('E'), walkable),
             std::optional<std::int64_t>{7});
@@ -204,11 +204,11 @@ using namespace testrunner;
   const auto adjacent = [&](int node) -> const auto& { return graph.at(node); };
 
   const auto result = dijkstra(0, adjacent);
-  expect_eq(result.distanceTo(3), std::optional{2UZ});
+  expect_eq(result.distance_to(3), std::optional{2UZ});
   assert_false(result.previous.contains(0));
   expect_eq(result.previous.at(1), std::unordered_set<int>{0});
   expect_eq(result.previous.at(2), std::unordered_set<int>{1});
-  expect_eq(result.pathTo(3), (std::vector<int>{0, 1, 2, 3}));
+  expect_eq(result.path_to(3), (std::vector<int>{0, 1, 2, 3}));
 
   const auto diamond = std::unordered_map<int, std::vector<Edge>>{
       {0, {{1, 0UZ}, {2, 0UZ}}},
@@ -221,7 +221,7 @@ using namespace testrunner;
   expect_eq(diamond_result.previous.at(3), (std::unordered_set<int>{1, 2}));
 
   // Either 0->1->3 or 0->2->3: both are shortest.
-  const auto diamond_path = diamond_result.pathTo(3);
+  const auto diamond_path = diamond_result.path_to(3);
   expect_eq(diamond_path.size(), 3UZ);
   expect_eq(diamond_path.front(), 0);
   expect_eq(diamond_path.back(), 3);
@@ -235,10 +235,10 @@ using namespace testrunner;
   const auto start = *grid.find('S');
   const auto goal  = *grid.find('E');
   const auto walkable = [&](Coordinate at) {
-    return grid.walkableNeighbors(at, '#');
+    return grid.walkable_neighbors(at, '#');
   };
   const auto manhattan = [&](Coordinate at) {
-    return at.manhattanDistance(goal);
+    return at.manhattan_distance(goal);
   };
   expect_eq(astar(start, goal, walkable, manhattan),
             std::optional<std::int64_t>{7});

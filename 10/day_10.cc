@@ -46,7 +46,7 @@ struct std::hash<Day10::State> {
   [[nodiscard]] auto operator()(const Day10::State& state) const noexcept
       -> std::size_t {
     return std::ranges::fold_left(state.positions, std::size_t{},
-                                  Utils::hashCombine);
+                                  Utils::hash_combine);
   }
 };
 
@@ -92,12 +92,12 @@ using NeighborStates = std::inplace_vector<State, 4>;
 [[nodiscard]] auto minimum_moves(const Utils::Grid<char>& grid)
     -> std::int64_t {
   const auto walkable = [&](Utils::Coordinate at) {
-    return grid.walkableNeighbors(at, '#');
+    return grid.walkable_neighbors(at, '#');
   };
   const auto is_shelter = [&](Utils::Coordinate at) { return grid[at] == 'S'; };
 
   return Utils::sum(
-      grid.findAll('@')  //
+      grid.find_all('@')  //
       | std::views::transform([&](Utils::Coordinate robot) {
           return Utils::dijkstra(robot, is_shelter, walkable).value();
         }));
@@ -114,7 +114,7 @@ using NeighborStates = std::inplace_vector<State, 4>;
   for (auto index = std::size_t{}; index < cells.size(); ++index) {
     const auto at = cells[index];
     if (grid[at] == 'S') goal = static_cast<std::uint16_t>(index);
-    for (const auto next : grid.walkableNeighbors(at, '#')) {
+    for (const auto next : grid.walkable_neighbors(at, '#')) {
       if (cell_ids.try_emplace(next, static_cast<std::uint16_t>(cells.size()))
               .second) {
         cells.push_back(next);
@@ -214,7 +214,7 @@ using NeighborStates = std::inplace_vector<State, 4>;
 
 [[nodiscard]] auto minimum_synchronized_moves(const Utils::Grid<char>& grid)
     -> std::int64_t {
-  const auto robots = grid.findAll('@');
+  const auto robots = grid.find_all('@');
   contract_assert(robots.size() <= MAX_ROBOTS);
 
   const auto mazes = robots  //

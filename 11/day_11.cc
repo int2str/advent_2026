@@ -89,17 +89,17 @@ struct Rule {
 
   const auto op = [&]() -> Op {
     if (tokens[2] == "acc" and tokens[3] == "+") {
-      return Add{Utils::toNumber(tokens[4])};
+      return Add{Utils::to_number(tokens[4])};
     }
     if (tokens[3] == "-" and tokens[4] == "acc") {
-      return Subtract{Utils::toNumber(tokens[2])};
+      return Subtract{Utils::to_number(tokens[2])};
     }
     throw std::invalid_argument(std::format("Invalid operation ({})", line));
   }();
 
   const auto condition = [&]() -> Condition {
     if (tokens.size() == 5) return Noop{};
-    const auto compare = Utils::toNumber(tokens[8]);
+    const auto compare = Utils::to_number(tokens[8]);
     if (tokens[7] == "<") return Below{compare};
     if (tokens[7] == ">") return Above{compare};
     throw std::invalid_argument(std::format("Invalid condition ({})", line));

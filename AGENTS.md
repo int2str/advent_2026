@@ -30,6 +30,9 @@ See README.md for the full workflow.
 - Modern C++26: ranges, `std::print`/`std::format`, `constexpr` where possible
 - Prefer range algorithms, views and folds over raw loops
 - No abbreviations where possible; expressive function and variable names
+- Naming follows the standard library: `snake_case` functions and variables;
+  `PascalCase` types, enumerators and namespaces; `UPPER_CASE` constants and
+  template parameters; private data members end in `_`
 - Minimize comments; make the code self-explanatory
 - Small functions; `const` and `constexpr` wherever possible
 - Format with `clang-format` (test sections stay in `// clang-format off`, since

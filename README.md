@@ -83,11 +83,11 @@ Need a second example? Add `sample2.txt` and a second `#embed` block.
 
 | Header                 | What                                                         |
 | ---------------------- | ------------------------------------------------------------ |
-| `utils/input.hh`       | `lines`, `blocks`, `split`, `numbers`, `toNumber`, `trimmed`, `stream` |
+| `utils/input.hh`       | `lines`, `blocks`, `split`, `numbers`, `to_number`, `trimmed`, `stream` |
 | `utils/algorithm.hh`   | `sum`, `product`                                             |
 | `utils/coordinate.hh`  | `Coordinate`, `Direction::{UP,RIGHT,DOWN,LEFT,ALL}`, hash, formatter |
-| `utils/grid.hh`        | `Grid<T>::from(text[, convert])`, checked `get`, `find`, `walkableNeighbors`, formatter |
-| `utils/hash.hh`        | `hashCombine(seed, value)` (folds), `hashValues(values...)`  |
+| `utils/grid.hh`        | `Grid<T>::from(text[, convert])`, checked `get`, `find`, `walkable_neighbors`, formatter |
+| `utils/hash.hh`        | `hash_combine(seed, value)` (folds), `hash_values(values...)`  |
 | `utils/graph.hh`       | `WeightedEdge`, adjacency concepts shared by the searches     |
 | `utils/dijkstra.hh`    | `dijkstra(start[, target\|goal], adjacent)`, `DijkstraResult`   |
 
