@@ -16,9 +16,12 @@
 
 namespace Utils {
 
-// Pasted text usually ends in a newline (or several); drop them.
+// Pasted text often starts or ends with blank lines; drop them.
 [[nodiscard]] constexpr auto trimmed(std::string_view text)
     -> std::string_view {
+  while (text.starts_with('\n') or text.starts_with('\r')) {
+    text.remove_prefix(1);
+  }
   while (text.ends_with('\n') or text.ends_with('\r')) text.remove_suffix(1);
   return text;
 }
@@ -39,10 +42,16 @@ namespace Utils {
   return split(trimmed(text), "\n");
 }
 
-// Sections separated by blank lines.
+// Sections separated by one or more blank lines.
 [[nodiscard]] constexpr auto blocks(std::string_view text)
     -> std::vector<std::string_view> {
-  return split(trimmed(text), "\n\n");
+  const auto not_empty = [](std::string_view block) {
+    return not block.empty();
+  };
+  return split(text, "\n\n")               //
+         | std::views::transform(trimmed)  //
+         | std::views::filter(not_empty)   //
+         | std::ranges::to<std::vector>();
 }
 
 template <std::integral T = std::int64_t>

@@ -138,18 +138,7 @@ using PortalEdges = std::inplace_vector<PortalEdge, 4>;
 }
 
 [[nodiscard]] auto parse_rooms(std::string_view input) -> Rooms {
-  const auto trim_newlines = [](std::string_view text) {
-    while (text.starts_with('\n') or text.starts_with('\r')) {
-      text.remove_prefix(1);
-    }
-    return Utils::trimmed(text);
-  };
-  const auto non_empty = [](std::string_view text) { return not text.empty(); };
-
-  const auto sections = Utils::blocks(input)                    //
-                        | std::views::transform(trim_newlines)  //
-                        | std::views::filter(non_empty)         //
-                        | std::ranges::to<std::vector>();
+  const auto sections = Utils::blocks(input);
 
   if (sections.size() % 3 != 0) {
     throw std::invalid_argument(std::format(

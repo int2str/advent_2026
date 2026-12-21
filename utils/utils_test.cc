@@ -30,9 +30,12 @@ using namespace std::literals;
 // Everything constexpr is checked at compile time ...
 
 static_assert(Utils::trimmed("a\nb\n\n") == "a\nb");
+static_assert(Utils::trimmed("\n\na\nb\n") == "a\nb");
 static_assert(Utils::lines("").empty());
 static_assert(Utils::lines("a\n\nb\n") == std::vector{"a"sv, ""sv, "b"sv});
 static_assert(Utils::blocks("a\nb\n\nc\n") == std::vector{"a\nb"sv, "c"sv});
+static_assert(Utils::blocks("\na\n\n\nb\n\n\n\nc") ==
+              std::vector{"a"sv, "b"sv, "c"sv});
 static_assert(Utils::toNumber("-42") == -42);
 static_assert(Utils::numbers("x=-3, y=14") ==
               std::vector<std::int64_t>{-3, 14});
