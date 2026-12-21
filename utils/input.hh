@@ -11,6 +11,7 @@
 #include <span>
 #include <spanstream>
 #include <string_view>
+#include <system_error>
 #include <vector>
 
 namespace Utils {
@@ -47,7 +48,9 @@ namespace Utils {
 template <std::integral T = std::int64_t>
 [[nodiscard]] constexpr auto toNumber(std::string_view chars) -> T {
   auto value = T{};
-  std::from_chars(chars.data(), chars.data() + chars.size(), value);
+  const auto result =
+      std::from_chars(chars.data(), chars.data() + chars.size(), value);
+  contract_assert(result.ec == std::errc{});
   return value;
 }
 
