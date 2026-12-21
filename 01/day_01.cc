@@ -13,6 +13,7 @@
 #include <vector>
 
 #include "testrunner/testrunner.hh"  // IWYU pragma: keep
+#include "utils/algorithm.hh"
 #include "utils/input.hh"
 
 namespace Day01 {
@@ -43,10 +44,8 @@ struct Container {
   auto top3                = std::array<Container, 3>{};
   const auto [_, top3_end] = std::ranges::partial_sort_copy(
       id_counts, top3, order, &Container::count, &Container::count);
-  return std::ranges::fold_left(
-      std::ranges::subrange(top3.begin(), top3_end)  //
-          | std::views::transform(&Container::id),
-      std::int64_t{1}, std::multiplies{});
+  return Utils::product(std::ranges::subrange(top3.begin(), top3_end)  //
+                        | std::views::transform(&Container::id));
 }
 
 [[nodiscard]] constexpr auto find_most_and_least_used(std::string_view input)
