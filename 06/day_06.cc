@@ -15,7 +15,6 @@
 
 #include "testrunner/testrunner.hh"  // IWYU pragma: keep
 #include "utils/coordinate.hh"
-#include "utils/dijkstra.hh"
 #include "utils/grid.hh"
 #include "utils/input.hh"
 
@@ -52,42 +51,6 @@ using Connections = std::unordered_map<int64_t, std::unordered_set<int64_t>>;
          | std::views::filter(two_connections)  //
          | std::views::keys                     //
          | std::ranges::to<std::vector>();
-}
-
-[[nodiscard]] constexpr auto find_center(const Connections& connections)
-    -> std::int64_t {
-  const auto neighbors = [&](std::int64_t node) -> const auto& {
-    return connections.at(node);
-  };
-
-  const auto corners = find_corners(connections);
-
-  const auto corner_distances =
-      corners  //
-      | std::views::transform([&](std::int64_t corner) {
-          return Utils::dijkstra(corner, neighbors).distances;
-        })  //
-      | std::ranges::to<std::vector>();
-
-  const auto is_center = [&](std::int64_t node) {
-    const auto expected = corner_distances.front().at(node);
-    return std::ranges::all_of(corner_distances, [&](const auto& distances) {
-      return distances.at(node) == expected;
-    });
-  };
-
-  const auto nodes  = connections | std::views::keys;
-  const auto center = std::ranges::find_if(nodes, is_center);
-  if (center == nodes.end()) {
-    throw std::runtime_error("No center node found");
-  }
-
-  return *center;
-}
-
-[[nodiscard]] constexpr auto part1(std::string_view input) -> std::int64_t {
-  const auto connections = parse_connections(input);
-  return find_center(connections);
 }
 
 struct Calibration {
@@ -177,6 +140,12 @@ inline constexpr auto INPUT_CALIBRATION = Calibration{
 
   contract_assert(placed.size() == connections.size());
   return grid;
+}
+
+[[nodiscard]] constexpr auto part1(std::string_view input) -> std::int64_t {
+  const auto grid = build_grid(parse_connections(input));
+  contract_assert(grid.width() % 2 == 1 and grid.height() % 2 == 1);
+  return grid[grid.width() / 2, grid.height() / 2];
 }
 
 [[nodiscard]] constexpr auto orient(Utils::Coordinate delta, int transform)
