@@ -59,7 +59,7 @@ struct Maze {
   std::uint16_t goal{};
   std::vector<std::array<std::uint16_t, 4>> step;
   std::vector<std::array<Predecessors, 4>> predecessors;
-  std::vector<std::uint16_t> dist_to_goal;
+  std::vector<std::uint16_t> distance_to_goal;
 
   [[nodiscard]] auto size() const -> std::size_t { return step.size(); }
 };
@@ -105,8 +105,8 @@ using NeighborStates = std::inplace_vector<State, 4>;
 
 [[nodiscard]] auto build_maze(const Utils::Grid<char>& grid,
                               Utils::Coordinate robot) -> Maze {
-  auto cells       = std::vector<Utils::Coordinate>{robot};
-  auto coord_to_id = std::unordered_map<Utils::Coordinate, std::uint16_t>{
+  auto cells    = std::vector<Utils::Coordinate>{robot};
+  auto cell_ids = std::unordered_map<Utils::Coordinate, std::uint16_t>{
       {robot, std::uint16_t{0}},
   };
 
@@ -115,8 +115,7 @@ using NeighborStates = std::inplace_vector<State, 4>;
     const auto at = cells[index];
     if (grid[at] == 'S') goal = static_cast<std::uint16_t>(index);
     for (const auto next : grid.walkableNeighbors(at, '#')) {
-      if (coord_to_id
-              .try_emplace(next, static_cast<std::uint16_t>(cells.size()))
+      if (cell_ids.try_emplace(next, static_cast<std::uint16_t>(cells.size()))
               .second) {
         cells.push_back(next);
       }
@@ -126,38 +125,39 @@ using NeighborStates = std::inplace_vector<State, 4>;
 
   const auto cell_count = cells.size();
   auto maze             = Maze{
-      .start        = 0,
-      .goal         = goal,
-      .step         = std::vector<std::array<std::uint16_t, 4>>(cell_count),
-      .predecessors = std::vector<std::array<Predecessors, 4>>(cell_count),
-      .dist_to_goal = std::vector<std::uint16_t>(cell_count, UNREACHABLE),
+      .start            = 0,
+      .goal             = goal,
+      .step             = std::vector<std::array<std::uint16_t, 4>>(cell_count),
+      .predecessors     = std::vector<std::array<Predecessors, 4>>(cell_count),
+      .distance_to_goal = std::vector<std::uint16_t>(cell_count, UNREACHABLE),
   };
 
   for (const auto [index, at] : std::views::enumerate(cells)) {
     const auto id = static_cast<std::uint16_t>(index);
-    for (const auto [dir, offset] :
+    for (const auto [direction, offset] :
          std::views::enumerate(Utils::Direction::ALL)) {
-      const auto found = coord_to_id.find(at + offset);
-      const auto next  = found != coord_to_id.end() ? found->second : id;
-      maze.step[static_cast<std::size_t>(id)][static_cast<std::size_t>(dir)] =
-          next;
-      maze.predecessors[next][static_cast<std::size_t>(dir)].push_back(id);
+      const auto found = cell_ids.find(at + offset);
+      const auto next  = found != cell_ids.end() ? found->second : id;
+      maze.step[static_cast<std::size_t>(id)]
+               [static_cast<std::size_t>(direction)] = next;
+      maze.predecessors[next][static_cast<std::size_t>(direction)].push_back(
+          id);
     }
   }
 
-  auto queue              = std::queue<std::uint16_t>{};
-  maze.dist_to_goal[goal] = 0;
+  auto queue                  = std::queue<std::uint16_t>{};
+  maze.distance_to_goal[goal] = 0;
   queue.push(goal);
   while (not queue.empty()) {
     const auto current = queue.front();
     queue.pop();
-    const auto next_dist =
-        static_cast<std::uint16_t>(maze.dist_to_goal[current] + 1);
-    for (const auto& preds : maze.predecessors[current]) {
-      for (const auto prev : preds) {
-        if (maze.dist_to_goal[prev] == UNREACHABLE) {
-          maze.dist_to_goal[prev] = next_dist;
-          queue.push(prev);
+    const auto next_distance =
+        static_cast<std::uint16_t>(maze.distance_to_goal[current] + 1);
+    for (const auto& predecessors : maze.predecessors[current]) {
+      for (const auto predecessor : predecessors) {
+        if (maze.distance_to_goal[predecessor] == UNREACHABLE) {
+          maze.distance_to_goal[predecessor] = next_distance;
+          queue.push(predecessor);
         }
       }
     }
@@ -173,9 +173,10 @@ using NeighborStates = std::inplace_vector<State, 4>;
   auto distances =
       std::vector<std::uint16_t>(first.size() * second_size, UNREACHABLE);
 
-  const auto index_of = [second_size](std::uint16_t u, std::uint16_t v) {
-    return (static_cast<std::size_t>(u) * second_size) +
-           static_cast<std::size_t>(v);
+  const auto index_of = [second_size](std::uint16_t first_cell,
+                                      std::uint16_t second_cell) {
+    return (static_cast<std::size_t>(first_cell) * second_size) +
+           static_cast<std::size_t>(second_cell);
   };
 
   auto queue = std::queue<std::pair<std::uint16_t, std::uint16_t>>{};
@@ -183,18 +184,20 @@ using NeighborStates = std::inplace_vector<State, 4>;
   queue.emplace(first.goal, second.goal);
 
   while (not queue.empty()) {
-    const auto [u, v] = queue.front();
+    const auto [first_cell, second_cell] = queue.front();
     queue.pop();
-    const auto next_dist =
-        static_cast<std::uint16_t>(distances[index_of(u, v)] + 1);
+    const auto next_distance = static_cast<std::uint16_t>(
+        distances[index_of(first_cell, second_cell)] + 1);
 
-    for (const auto dir : std::views::iota(0UZ, 4UZ)) {
-      for (const auto prev_u : first.predecessors[u][dir]) {
-        for (const auto prev_v : second.predecessors[v][dir]) {
-          const auto idx = index_of(prev_u, prev_v);
-          if (distances[idx] == UNREACHABLE) {
-            distances[idx] = next_dist;
-            queue.emplace(prev_u, prev_v);
+    for (const auto direction : std::views::iota(0UZ, 4UZ)) {
+      for (const auto first_predecessor :
+           first.predecessors[first_cell][direction]) {
+        for (const auto second_predecessor :
+             second.predecessors[second_cell][direction]) {
+          const auto index = index_of(first_predecessor, second_predecessor);
+          if (distances[index] == UNREACHABLE) {
+            distances[index] = next_distance;
+            queue.emplace(first_predecessor, second_predecessor);
           }
         }
       }
@@ -229,10 +232,11 @@ using NeighborStates = std::inplace_vector<State, 4>;
 
   auto pair_tables = std::vector<PairTable>{};
   if (mazes.size() > 2) {
-    for (const auto i : std::views::iota(0UZ, mazes.size())) {
-      for (const auto j : std::views::iota(i + 1, mazes.size())) {
-        if (mazes[i].size() * mazes[j].size() <= MAX_PAIR_STATES) {
-          pair_tables.push_back(build_pair_table(i, j, mazes[i], mazes[j]));
+    for (const auto first : std::views::iota(0UZ, mazes.size())) {
+      for (const auto second : std::views::iota(first + 1, mazes.size())) {
+        if (mazes[first].size() * mazes[second].size() <= MAX_PAIR_STATES) {
+          pair_tables.push_back(
+              build_pair_table(first, second, mazes[first], mazes[second]));
         }
       }
     }
@@ -240,10 +244,11 @@ using NeighborStates = std::inplace_vector<State, 4>;
 
   const auto adjacent = [&](const State& state) -> NeighborStates {
     auto neighbors = NeighborStates{};
-    for (const auto dir : std::views::iota(0UZ, 4UZ)) {
+    for (const auto direction : std::views::iota(0UZ, 4UZ)) {
       auto next = state;
-      for (const auto k : std::views::iota(0UZ, mazes.size())) {
-        next.positions[k] = mazes[k].step[state.positions[k]][dir];
+      for (const auto robot : std::views::iota(0UZ, mazes.size())) {
+        next.positions[robot] =
+            mazes[robot].step[state.positions[robot]][direction];
       }
       if (next != state) neighbors.push_back(next);
     }
@@ -255,17 +260,18 @@ using NeighborStates = std::inplace_vector<State, 4>;
     auto bound = std::int64_t{};
     if (not pair_tables.empty()) {
       for (const auto& table : pair_tables) {
-        const auto dist = table.distance(state);
-        if (dist == UNREACHABLE) return std::nullopt;
-        bound = std::max(bound, static_cast<std::int64_t>(dist));
+        const auto distance = table.distance(state);
+        if (distance == UNREACHABLE) return std::nullopt;
+        bound = std::max(bound, static_cast<std::int64_t>(distance));
       }
       return bound;
     }
 
-    for (const auto k : std::views::iota(0UZ, mazes.size())) {
-      const auto dist = mazes[k].dist_to_goal[state.positions[k]];
-      if (dist == UNREACHABLE) return std::nullopt;
-      bound = std::max(bound, static_cast<std::int64_t>(dist));
+    for (const auto robot : std::views::iota(0UZ, mazes.size())) {
+      const auto distance =
+          mazes[robot].distance_to_goal[state.positions[robot]];
+      if (distance == UNREACHABLE) return std::nullopt;
+      bound = std::max(bound, static_cast<std::int64_t>(distance));
     }
     return bound;
   };

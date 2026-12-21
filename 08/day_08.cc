@@ -66,13 +66,16 @@ struct Parameters {
       [offset](std::size_t step) { return triangular(step) <= offset; });
 }
 
+// After the seed, the text grows in chunks: chunk `step` (1, 2, 3, ...) is the
+// text at positions step-1 .. 2*step-2, reversed. So a character in a chunk is
+// a copy of an earlier one; follow the copies back until they reach the seed.
 [[nodiscard]] constexpr auto character_at(std::string_view seed,
                                           std::size_t index) -> char {
   while (index >= seed.size()) {
-    const auto offset    = index - seed.size();
-    const auto step      = step_for_offset(offset);
-    const auto chunk_pos = offset - triangular(step - 1);
-    index                = (2 * step) - 2 - chunk_pos;
+    const auto offset            = index - seed.size();
+    const auto step              = step_for_offset(offset);
+    const auto position_in_chunk = offset - triangular(step - 1);
+    index                        = (2 * step) - 2 - position_in_chunk;
   }
   return seed[index];
 }
