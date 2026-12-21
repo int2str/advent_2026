@@ -3,14 +3,13 @@
 // https://adventofcode.com/2026/day/2
 //
 
-#include <algorithm>
 #include <cstdint>
-#include <functional>
 #include <ranges>
 #include <string_view>
 #include <unordered_map>
 
 #include "testrunner/testrunner.hh"  // IWYU pragma: keep
+#include "utils/algorithm.hh"
 
 namespace Day02 {
 
@@ -43,12 +42,11 @@ constexpr auto START_COLOR = 'r';
 }
 
 [[nodiscard]] constexpr auto part1(std::string_view input) -> std::int64_t {
-  return std::ranges::fold_left(
+  return Utils::sum<std::int64_t>(
       std::views::concat(std::views::single(START_COLOR), input)  //
-          | std::views::filter(is_color)                          //
-          | std::views::transform(color_index)                    //
-          | std::views::pairwise_transform(distance),
-      std::int64_t{}, std::plus{});
+      | std::views::filter(is_color)                              //
+      | std::views::transform(color_index)                        //
+      | std::views::pairwise_transform(distance));
 }
 
 [[nodiscard]] constexpr auto part2(std::string_view input) -> std::int64_t {
@@ -66,11 +64,10 @@ constexpr auto START_COLOR = 'r';
       std::views::single(uint8_t{0}),
       std::views::iota(uint8_t{1}, COLORS) | std::views::reverse);
 
-  return std::ranges::fold_left(
+  return Utils::sum(
       std::views::concat(std::views::single(uint8_t{0}),
                          backwards_from_start | std::views::filter(present))  //
-          | std::views::pairwise_transform(cost),
-      std::int64_t{}, std::plus{});
+      | std::views::pairwise_transform(cost));
 }
 
 }  // namespace Day02

@@ -9,11 +9,16 @@
 
 namespace Utils {
 
+// sum<std::int64_t>(ints) adds in 64 bits; sum(ints) in the range's own type.
+template <typename TOTAL, std::ranges::input_range RANGE>
+[[nodiscard]] constexpr auto sum(RANGE&& range) {
+  return std::ranges::fold_left(std::forward<RANGE>(range), TOTAL{},
+                                std::plus{});
+}
+
 template <std::ranges::input_range RANGE>
 [[nodiscard]] constexpr auto sum(RANGE&& range) {
-  return std::ranges::fold_left(std::forward<RANGE>(range),
-                                std::ranges::range_value_t<RANGE>{},
-                                std::plus{});
+  return sum<std::ranges::range_value_t<RANGE>>(std::forward<RANGE>(range));
 }
 
 template <std::ranges::input_range RANGE>

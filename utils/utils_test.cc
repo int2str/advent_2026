@@ -2,6 +2,7 @@
 // Self-tests for utils/
 //
 
+#include <concepts>
 #include <cstddef>
 #include <cstdint>
 #include <format>
@@ -38,6 +39,10 @@ static_assert(Utils::numbers("2-4,6-8") ==
               std::vector<std::int64_t>{2, 4, 6, 8});
 static_assert(Utils::numbers<unsigned>("-7") == std::vector{7U});
 static_assert(Utils::sum(std::vector{1, 2, 3}) == 6);
+static_assert(Utils::sum<std::int64_t>(std::vector{
+                  2'000'000'000, 2'000'000'000}) == 4'000'000'000);
+static_assert(std::same_as<decltype(Utils::sum<std::int64_t>(std::vector{1})),
+                           std::int64_t>);
 static_assert(Utils::product(std::vector{2, 3, 4}) == 24);
 
 static_assert(Utils::Coordinate{1, 2} + Utils::Direction::UP ==
