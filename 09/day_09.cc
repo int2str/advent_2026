@@ -232,13 +232,14 @@ using Board = Utils::Grid<std::uint8_t>;
   return board;
 }
 
-[[nodiscard]] constexpr auto collapse(const Board& board,
-                                      std::size_t total_cells)
-    -> std::optional<Board> {
+// `open_cells`: the cells that were still undecided when the search started
+[[nodiscard]] constexpr auto collapse(
+    const Board& board, const std::vector<Utils::Coordinate>& open_cells,
+    std::size_t total_cells) -> std::optional<Board> {
   auto best         = std::optional<Utils::Coordinate>{};
   auto best_options = ShapeOptions{};
 
-  for (const auto at : board.coordinates()) {
+  for (const auto at : open_cells) {
     const auto cell = board[at];
     if (cell == Connector::Blocked or is_fixed(cell)) continue;
     const auto options = valid_shapes(board, at);
@@ -256,7 +257,9 @@ using Board = Utils::Grid<std::uint8_t>;
     const auto propagated =
         propagate(with_cell(board, *best, shape), *best, total_cells);
     if (not propagated) continue;
-    if (auto solved = collapse(*propagated, total_cells)) return solved;
+    if (auto solved = collapse(*propagated, open_cells, total_cells)) {
+      return solved;
+    }
   }
 
   return std::nullopt;
@@ -282,8 +285,14 @@ using Board = Utils::Grid<std::uint8_t>;
 }
 
 [[nodiscard]] constexpr auto part2(std::string_view input) -> std::int64_t {
-  const auto board  = initial_board(input);
-  const auto solved = collapse(board, count_traces(board));
+  const auto board   = initial_board(input);
+  const auto is_open = [&](Utils::Coordinate at) {
+    return board[at] != Connector::Blocked and not is_fixed(board[at]);
+  };
+  const auto open_cells = board.coordinates()            //
+                          | std::views::filter(is_open)  //
+                          | std::ranges::to<std::vector>();
+  const auto solved     = collapse(board, open_cells, count_traces(board));
   if (not solved) {
     throw std::runtime_error("No valid solution found");
   }

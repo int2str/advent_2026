@@ -7,7 +7,7 @@ cxx      = g++
 builddir = build
 b        = $builddir
 
-cxxflags = -std=c++26 -freflection -fcontracts -O3 -g $
+cxxflags = -std=c++26 -freflection -fcontracts -O3 -march=native -g $
     -Wall -Wextra -Wconversion -pedantic -Werror $
     -fdiagnostics-color=always -I. -Itestrunner/include
 

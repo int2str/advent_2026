@@ -1,13 +1,11 @@
 #ifndef UTILS_DIJKSTRA_HH
 #define UTILS_DIJKSTRA_HH
 
-#include <algorithm>
 #include <concepts>
 #include <functional>
 #include <optional>
 #include <queue>
 #include <unordered_map>
-#include <unordered_set>
 #include <utility>
 #include <vector>
 
@@ -19,26 +17,12 @@ namespace Utils {
 template <typename NODE, typename DISTANCE, typename HASH = std::hash<NODE>>
 struct DijkstraResult {
   std::unordered_map<NODE, DISTANCE, HASH> distances;
-  std::unordered_map<NODE, std::unordered_set<NODE, HASH>, HASH> previous;
 
   [[nodiscard]] auto distance_to(const NODE& target) const
       -> std::optional<DISTANCE> {
     const auto found = distances.find(target);
     if (found == distances.end()) return std::nullopt;
     return found->second;
-  }
-
-  // One shortest path, start first. Each predecessor was finalized before the
-  // node it leads to, so walking back always ends at the start.
-  [[nodiscard]] auto path_to(const NODE& target) const -> std::vector<NODE> {
-    if (not distances.contains(target)) return {};
-    auto path = std::vector<NODE>{target};
-    for (auto found = previous.find(target); found != previous.end();
-         found      = previous.find(path.back())) {
-      path.push_back(*found->second.begin());
-    }
-    std::ranges::reverse(path);
-    return path;
   }
 };
 
@@ -61,7 +45,7 @@ struct MinDistance {
 
 }  // namespace Detail
 
-// Single-source shortest paths to every reachable node.
+// Shortest distances from `start` to every reachable node.
 // `adjacent(node)` returns any input range of either `WeightedEdge<NODE, D>`
 // or bare `NODE` (treated as unit weight).
 template <typename NODE, typename ADJACENT, typename HASH = std::hash<NODE>>
@@ -72,8 +56,7 @@ template <typename NODE, typename ADJACENT, typename HASH = std::hash<NODE>>
   using Distance = Detail::DistanceOf<ADJACENT, NODE>;
   using Entry    = Detail::QueueEntry<NODE, Distance>;
 
-  auto result    = DijkstraResult<NODE, Distance, HASH>{};
-  auto finalized = std::unordered_set<NODE, HASH>{};
+  auto result = DijkstraResult<NODE, Distance, HASH>{};
   auto queue =
       std::priority_queue<Entry, std::vector<Entry>, Detail::MinDistance>{};
 
@@ -85,7 +68,6 @@ template <typename NODE, typename ADJACENT, typename HASH = std::hash<NODE>>
     queue.pop();
 
     if (distance > result.distances.at(current)) continue;
-    finalized.insert(current);
 
     for (const auto& edge : std::invoke(adjacent, current)) {
       const auto& neighbor = Detail::edge_target(edge);
@@ -96,12 +78,8 @@ template <typename NODE, typename ADJACENT, typename HASH = std::hash<NODE>>
       const auto [iter, is_new] =
           result.distances.try_emplace(neighbor, candidate);
       if (is_new or candidate < iter->second) {
-        iter->second              = candidate;
-        result.previous[neighbor] = {current};
+        iter->second = candidate;
         queue.push(Entry{candidate, neighbor});
-      } else if (candidate == iter->second and
-                 not finalized.contains(neighbor)) {
-        result.previous[neighbor].insert(current);
       }
     }
   }
