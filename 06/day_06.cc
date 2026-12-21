@@ -4,11 +4,13 @@
 //
 
 #include <algorithm>
+#include <array>
 #include <cstddef>
 #include <cstdint>
 #include <ranges>
 #include <stdexcept>
 #include <string_view>
+#include <tuple>
 #include <unordered_map>
 #include <unordered_set>
 #include <vector>
@@ -146,30 +148,40 @@ inline constexpr auto INPUT_CALIBRATION = Calibration{
   return grid[grid.width() / 2, grid.height() / 2];
 }
 
-[[nodiscard]] constexpr auto orient(Utils::Coordinate delta, int transform)
-    -> Utils::Coordinate {
-  if (transform >= 4) delta.x = -delta.x;
-  for ([[maybe_unused]] const auto step : std::views::iota(0, transform % 4)) {
-    delta = delta.rotatedClockwise();
+struct Orientation {
+  bool mirrored{};
+  int quarter_turns{};
+
+  [[nodiscard]] constexpr auto apply(Utils::Coordinate delta) const
+      -> Utils::Coordinate {
+    if (mirrored) delta.x = -delta.x;
+    for ([[maybe_unused]] const auto turn :
+         std::views::iota(0, quarter_turns)) {
+      delta = delta.rotatedClockwise();
+    }
+    return delta;
   }
-  return delta;
-}
+};
 
-[[nodiscard]] constexpr auto find_orientation(Utils::Coordinate position_1,
-                                              Utils::Coordinate position_2,
-                                              Utils::Coordinate position_3,
-                                              Calibration calibration) -> int {
-  const auto delta_12        = position_2 - position_1;
-  const auto delta_13        = position_3 - position_1;
-  const auto target_delta_12 = calibration.light_2 - calibration.light_1;
-  const auto target_delta_13 = calibration.light_3 - calibration.light_1;
+[[nodiscard]] constexpr auto find_orientation(Calibration grid_lights,
+                                              Calibration calibration)
+    -> Orientation {
+  const auto maps_onto_calibration = [&](Orientation orientation) {
+    return orientation.apply(grid_lights.light_2 - grid_lights.light_1) ==
+               calibration.light_2 - calibration.light_1 and
+           orientation.apply(grid_lights.light_3 - grid_lights.light_1) ==
+               calibration.light_3 - calibration.light_1;
+  };
+  const auto to_orientation = [](const auto& mirrored_and_turns) {
+    return std::make_from_tuple<Orientation>(mirrored_and_turns);
+  };
 
-  const auto transforms = std::views::iota(0, 8);
-  const auto match      = std::ranges::find_if(transforms, [&](int transform) {
-    return orient(delta_12, transform) == target_delta_12 and
-           orient(delta_13, transform) == target_delta_13;
-  });
-  if (match == transforms.end()) {
+  const auto orientations =
+      std::views::cartesian_product(std::array{false, true},
+                                    std::views::iota(0, 4))  //
+      | std::views::transform(to_orientation);
+  const auto match = std::ranges::find_if(orientations, maps_onto_calibration);
+  if (match == orientations.end()) {
     throw std::runtime_error("No valid grid orientation found");
   }
   return *match;
@@ -178,17 +190,19 @@ inline constexpr auto INPUT_CALIBRATION = Calibration{
 [[nodiscard]] auto part2(std::string_view input,
                          Calibration calibration = INPUT_CALIBRATION,
                          std::int64_t target     = 2026) -> Utils::Coordinate {
-  const auto connections = parse_connections(input);
-  const auto grid        = build_grid(connections);
+  const auto grid        = build_grid(parse_connections(input));
+  const auto position_of = [&](std::int64_t node) {
+    return grid.find(node).value();
+  };
 
-  const auto position_1      = grid.find(1).value();
-  const auto position_2      = grid.find(2).value();
-  const auto position_3      = grid.find(3).value();
-  const auto target_position = grid.find(target).value();
-
-  const auto transform =
-      find_orientation(position_1, position_2, position_3, calibration);
-  return calibration.light_1 + orient(target_position - position_1, transform);
+  const auto grid_lights = Calibration{
+      .light_1 = position_of(1),
+      .light_2 = position_of(2),
+      .light_3 = position_of(3),
+  };
+  const auto orientation = find_orientation(grid_lights, calibration);
+  return calibration.light_1 +
+         orientation.apply(position_of(target) - grid_lights.light_1);
 }
 
 }  // namespace Day06
