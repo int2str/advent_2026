@@ -45,57 +45,33 @@ inline constexpr auto DIRECTIONS = std::array<DirectionBit, 4>{{
     {Utils::Direction::DOWN, Connector::Down, Connector::Up},
 }};
 
-inline constexpr auto SHAPES = std::array<uint8_t, 6>{
-    Connector::Up | Connector::Down,     //
-    Connector::Left | Connector::Right,  //
-    Connector::Down | Connector::Right,  //
-    Connector::Down | Connector::Left,   //
-    Connector::Up | Connector::Right,    //
-    Connector::Up | Connector::Left,
+struct Shape {
+  char symbol;
+  uint8_t connectors;
+  std::int64_t cost;
 };
+
+inline constexpr auto SHAPES = std::array<Shape, 6>{{
+    {'|', Connector::Up | Connector::Down, 2},
+    {'-', Connector::Left | Connector::Right, 3},
+    {'F', Connector::Down | Connector::Right, 5},
+    {'7', Connector::Down | Connector::Left, 7},
+    {'L', Connector::Up | Connector::Right, 11},
+    {'J', Connector::Up | Connector::Left, 13},
+}};
 
 using ShapeOptions = std::inplace_vector<uint8_t, 6>;
 
 [[nodiscard]] constexpr auto from_char(char chr) -> uint8_t {
-  switch (chr) {
-    case '#':
-      return Connector::Blocked;
-    case '|':
-      return Connector::Up | Connector::Down;
-    case '-':
-      return Connector::Left | Connector::Right;
-    case 'F':
-      return Connector::Down | Connector::Right;
-    case '7':
-      return Connector::Down | Connector::Left;
-    case 'L':
-      return Connector::Up | Connector::Right;
-    case 'J':
-      return Connector::Up | Connector::Left;
-    case '.':
-      return Connector::Open;
-    default:
-      return 0;
-  }
+  if (chr == '#') return Connector::Blocked;
+  if (chr == '.') return Connector::Open;
+  const auto shape = std::ranges::find(SHAPES, chr, &Shape::symbol);
+  return shape != SHAPES.end() ? shape->connectors : uint8_t{0};
 }
 
 [[nodiscard]] constexpr auto cell_cost(uint8_t cell) -> std::int64_t {
-  switch (cell) {
-    case Connector::Up | Connector::Down:
-      return 2;
-    case Connector::Left | Connector::Right:
-      return 3;
-    case Connector::Down | Connector::Right:
-      return 5;
-    case Connector::Down | Connector::Left:
-      return 7;
-    case Connector::Up | Connector::Right:
-      return 11;
-    case Connector::Up | Connector::Left:
-      return 13;
-    default:
-      return 0;
-  }
+  const auto shape = std::ranges::find(SHAPES, cell, &Shape::connectors);
+  return shape != SHAPES.end() ? shape->cost : std::int64_t{0};
 }
 
 using Board = Utils::Grid<uint8_t>;
@@ -112,33 +88,32 @@ using Board = Utils::Grid<uint8_t>;
   return Utils::sum(board.coordinates() | std::views::transform(to_cost));
 }
 
-[[nodiscard]] constexpr auto allowed_connectors(const Board& board,
-                                                Utils::Coordinate at)
-    -> uint8_t {
-  const auto connects = [&](const DirectionBit& dir) {
-    return (board.get(at + dir.offset) & dir.opposite) != 0;
-  };
-  return std::ranges::fold_left(DIRECTIONS                          //
-                                    | std::views::filter(connects)  //
+[[nodiscard]] constexpr auto connectors_where(auto predicate) -> uint8_t {
+  return std::ranges::fold_left(DIRECTIONS                           //
+                                    | std::views::filter(predicate)  //
                                     | std::views::transform(&DirectionBit::bit),
                                 uint8_t{}, std::bit_or<uint8_t>{});
 }
 
 [[nodiscard]] constexpr auto is_fixed(uint8_t cell) -> bool {
-  return cell != Connector::Blocked and std::popcount(cell) == 2;
+  return std::popcount(cell) == 2;
+}
+
+[[nodiscard]] constexpr auto allowed_connectors(const Board& board,
+                                                Utils::Coordinate at)
+    -> uint8_t {
+  return connectors_where([&](const DirectionBit& direction) {
+    return (board.get(at + direction.offset) & direction.opposite) != 0;
+  });
 }
 
 [[nodiscard]] constexpr auto forced_connectors(const Board& board,
                                                Utils::Coordinate at)
     -> uint8_t {
-  const auto forces = [&](const DirectionBit& dir) {
-    const auto neighbor = board.get(at + dir.offset);
-    return is_fixed(neighbor) and (neighbor & dir.opposite) != 0;
-  };
-  return std::ranges::fold_left(DIRECTIONS                        //
-                                    | std::views::filter(forces)  //
-                                    | std::views::transform(&DirectionBit::bit),
-                                uint8_t{}, std::bit_or<uint8_t>{});
+  return connectors_where([&](const DirectionBit& direction) {
+    const auto neighbor = board.get(at + direction.offset);
+    return is_fixed(neighbor) and (neighbor & direction.opposite) != 0;
+  });
 }
 
 [[nodiscard]] constexpr auto valid_shapes(const Board& board,
@@ -146,13 +121,13 @@ using Board = Utils::Grid<uint8_t>;
     -> ShapeOptions {
   const auto cell   = board[at];
   const auto forced = forced_connectors(board, at);
-  auto options      = ShapeOptions{};
-  for (const auto shape : SHAPES) {
-    if ((shape & cell) == shape and (shape & forced) == forced) {
-      options.push_back(shape);
-    }
-  }
-  return options;
+  const auto fits   = [&](uint8_t shape) {
+    return (shape & cell) == shape and (shape & forced) == forced;
+  };
+  return SHAPES                                       //
+         | std::views::transform(&Shape::connectors)  //
+         | std::views::filter(fits)                   //
+         | std::ranges::to<ShapeOptions>();
 }
 
 [[nodiscard]] constexpr auto is_premature_loop(const Board& board,
@@ -231,7 +206,7 @@ using Board = Utils::Grid<uint8_t>;
     const auto updated = forced_count == 2 ? forced : allowed;
     if (updated != cell) {
       (*board)[at] = updated;
-      if (std::popcount(updated) == 2) newly_fixed.push_back(at);
+      if (is_fixed(updated)) newly_fixed.push_back(at);
       for (const auto& dir : DIRECTIONS) {
         const auto neighbor = at + dir.offset;
         if (board->contains(neighbor) and
@@ -257,7 +232,7 @@ using Board = Utils::Grid<uint8_t>;
 
   for (const auto at : board.coordinates()) {
     const auto cell = board[at];
-    if (cell == Connector::Blocked or std::popcount(cell) == 2) continue;
+    if (cell == Connector::Blocked or is_fixed(cell)) continue;
     const auto options = valid_shapes(board, at);
     if (options.empty()) return std::nullopt;
     if (not best or options.size() < best_options.size()) {
