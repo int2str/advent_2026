@@ -75,10 +75,11 @@ struct Rule {
 
 [[nodiscard]] constexpr auto apply(std::int64_t acc, const Rule& rule)
     -> std::int64_t {
-  const auto matches =
-      std::visit([acc](const auto& fn) { return fn(acc); }, rule.condition);
-  if (not matches) return acc;
-  return std::visit([acc](const auto& fn) { return fn(acc); }, rule.op);
+  const auto call_with_acc = [acc](const auto& function) {
+    return function(acc);
+  };
+  if (not rule.condition.visit(call_with_acc)) return acc;
+  return rule.op.visit(call_with_acc);
 }
 
 [[nodiscard]] constexpr auto parse_rule(std::string_view line) -> Rule {
@@ -131,49 +132,42 @@ struct Range {
 }
 
 [[nodiscard]] constexpr auto invert_op(Range range, const Op& op) -> Range {
-  return std::visit(Utils::overloaded{
-                        [range](const Add& add) {
-                          return Range{range.low - add.value,
-                                       range.high - add.value};
-                        },
-                        [range](const Subtract& subtract) {
-                          return Range{subtract.value - range.high,
-                                       subtract.value - range.low};
-                        },
-                    },
-                    op);
+  return op.visit(Utils::overloaded{
+      [range](const Add& add) {
+        return Range{range.low - add.value, range.high - add.value};
+      },
+      [range](const Subtract& subtract) {
+        return Range{subtract.value - range.high, subtract.value - range.low};
+      },
+  });
 }
 
 [[nodiscard]] constexpr auto clip_matching(Range range,
                                            const Condition& condition)
     -> std::optional<Range> {
-  return std::visit(
-      Utils::overloaded{
-          [range](const Noop&) -> std::optional<Range> { return range; },
-          [range](const Above& above) {
-            return make_range(std::max(range.low, above.value + 1), range.high);
-          },
-          [range](const Below& below) {
-            return make_range(range.low, std::min(range.high, below.value - 1));
-          },
+  return condition.visit(Utils::overloaded{
+      [range](const Noop&) -> std::optional<Range> { return range; },
+      [range](const Above& above) {
+        return make_range(std::max(range.low, above.value + 1), range.high);
       },
-      condition);
+      [range](const Below& below) {
+        return make_range(range.low, std::min(range.high, below.value - 1));
+      },
+  });
 }
 
 [[nodiscard]] constexpr auto clip_non_matching(Range range,
                                                const Condition& condition)
     -> std::optional<Range> {
-  return std::visit(
-      Utils::overloaded{
-          [](const Noop&) -> std::optional<Range> { return std::nullopt; },
-          [range](const Above& above) {
-            return make_range(range.low, std::min(range.high, above.value));
-          },
-          [range](const Below& below) {
-            return make_range(std::max(range.low, below.value), range.high);
-          },
+  return condition.visit(Utils::overloaded{
+      [](const Noop&) -> std::optional<Range> { return std::nullopt; },
+      [range](const Above& above) {
+        return make_range(range.low, std::min(range.high, above.value));
       },
-      condition);
+      [range](const Below& below) {
+        return make_range(std::max(range.low, below.value), range.high);
+      },
+  });
 }
 
 [[nodiscard]] constexpr auto append_merged(std::vector<Range> merged,
